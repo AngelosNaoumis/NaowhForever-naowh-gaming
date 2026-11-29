@@ -10669,6 +10669,7 @@ L["Needs Profession Cooldown Reminders"] = "Nécessite Rappels de temps de recha
 L["%s is ready on %s."] = "%s de %s est disponible."
 L["%s is ready on %s in %s."] = "%s de %s sera disponible dans %s."
 L["Highest Profit"] = "Meilleur bénéfice"
+L["Highest ROI"] = "Meilleur ROI"
 L["Collect"] = "Récupérer"
 L["Collect Mail"] = "Récupérer le courrier"
 L["Takes all your mail, or only your sold, bought or expired auctions."] = "Récupère tout votre courrier, ou seulement vos enchères vendues, achetées ou expirées."

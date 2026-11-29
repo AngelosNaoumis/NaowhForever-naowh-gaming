@@ -10659,6 +10659,7 @@ L["Needs Profession Cooldown Reminders"] = "전문 기술 재사용 대기시간
 L["%s is ready on %s."] = "%2$s의 %1$s 준비 완료."
 L["%s is ready on %s in %s."] = "%2$s의 %1$s, %3$s 후 준비."
 L["Highest Profit"] = "이익 높은 순"
+L["Highest ROI"] = "ROI 높은 순"
 L["Collect"] = "수령"
 L["Collect Mail"] = "우편 수령"
 L["Takes all your mail, or only your sold, bought or expired auctions."] = "모든 우편을 받거나, 판매, 구매 또는 만료된 경매 우편만 받습니다."

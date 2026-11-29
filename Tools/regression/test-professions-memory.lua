@@ -884,6 +884,68 @@ do
     check("By Category lists it by category again", rows[1].cat.name == "Learned")
 end
 
+-- Highest ROI: one list, the best return first (a craft from your bags alone above every priced one), the unknown after.
+do
+    local Prices, Recipes, ProfEntries = ns.Professions.Prices, ns.Professions.Recipes, ns.Professions.Entries
+    local learnedTotal = 0
+    for _, cat in ipairs(ProfEntries.Learned()) do learnedTotal = learnedTotal + #cat.recipes end
+    local price = ns.AuctionPrice
+    ns.AuctionPrice = function(id) if id % 4 ~= 0 then return price(id) end end
+    local wasROI = settings.craftROI
+    settings.craftROI = true
+    ns.Professions.Filters.Set("sortROI", true)
+    Redraw()
+    local rows = ProfEntries.list
+    check("the ROI sort heads its list Highest ROI", rows[1].cat and rows[1].cat.name == "Highest ROI")
+    local last, byROI, known, unknown, pastKnown = math.huge, true, 0, 0, false
+    for i = 2, #rows do
+        local info = rows[i].recipe
+        if not info then break end
+        local output, yield = Recipes.OutputItem(info.recipeID)
+        local roi = Prices.RecipeROI(info.recipeID, output, yield)
+        if not roi and (Prices.RecipeProfit(info.recipeID, output, yield) or 0) > 0 then roi = math.huge end
+        if roi then
+            known = known + 1
+            if pastKnown or roi > last then byROI = false end
+            last = roi
+        else
+            unknown = unknown + 1
+            pastKnown = true
+        end
+    end
+    check("the ROI sort lists the best return first, the unknown after", byROI and known > 1)
+    check("and lists every learned recipe in it", known + unknown == learnedTotal)
+    local free
+    for i = #rows, 2, -1 do
+        local info = rows[i].recipe
+        if info and Prices.RecipeROI(info.recipeID, Recipes.OutputItem(info.recipeID)) then free = info break end
+    end
+    local owned = Recipes.Owned()
+    for _, r in ipairs(Recipes.Reagents(free.recipeID)) do owned[r.itemID] = true end
+    Prices.ClearCache()
+    Redraw()
+    local leads, seen = true, false
+    for i = 2, #rows do
+        local info = rows[i].recipe
+        if not info then break end
+        if info == free then seen = true break end
+        local output, yield = Recipes.OutputItem(info.recipeID)
+        if Prices.RecipeROI(info.recipeID, output, yield) or not Prices.RecipeProfit(info.recipeID, output, yield) then
+            leads = false
+        end
+    end
+    check("a craft from reagents you own alone is above every priced return", seen and leads)
+    for _, r in ipairs(Recipes.Reagents(free.recipeID)) do owned[r.itemID] = nil end
+    Prices.ClearCache()
+    settings.craftROI = false
+    Redraw()
+    check("with Show ROI off the list goes back to its categories", rows[1].cat.name == "Learned")
+    settings.craftROI = wasROI
+    ns.AuctionPrice = price
+    ns.Professions.Filters.Set("sortROI", false)
+    Redraw()
+end
+
 -- A specialty trainer's recipe is unlearned only for a player with its specialization.
 do
     local SPEC, SPEC_SPELL = 20219, 999001
