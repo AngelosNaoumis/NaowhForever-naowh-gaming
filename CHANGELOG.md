@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.0
 
 ### Fixed
 - The Market: buying a commodity no longer shows "Internal auction error" after the purchase goes
@@ -11,10 +11,115 @@
   leather) gets its upgrade line again, so a healing druid in cloth sees its upgrades.
 - Buff Reminders: an Intellect or Spirit elixir no longer reminds while a stronger Arcane Intellect
   or Divine Spirit is up, and Other Buffs counts Forever's Rumsey Rum Dark.
+- Training: druid Balance talents match the latest hotfixes (Improved Starfire has 2 ranks;
+  Dreamstate replaced Moonfury).
+- Profiles: talent builds imported with a profile no longer lose points after a talent hotfix.
+- Discovery's Library Books now counts the level 60 books handed to the mage trainer, and the last
+  reward shows 35 books, not 30
+- Discovery's Library Books names the mage trainer next to the librarian while the last reward is
+  next, since the level 60 books and that reward go to the trainer
+- Consumable Bar: the Scan Bags, Remove Empty and Remove All buttons in Edit Items no longer overlap
+  in other languages.
+- Consumable Bar: the hint above the bar in Edit Items wraps inside the window instead of running
+  past its edge in other languages.
+- Professions: the Clear, Add Missing and Start Queue buttons in the Crafting Queue no longer
+  overlap in other languages.
+- Professions: the Crafting Queue window widens to show its whole subtitle in other languages.
+- Dungeon Journal: the Run Panel now shows as soon as you enter a dungeon, without turning it off
+  and on first.
+- Stat Weights: a one-hander's bag partner no longer counts hit past the hit cap.
+- BiS List: the Gear Score card no longer counts hit and spell hit against the cap twice, and
+  updates after a talent or weights change.
+- The Market: the Upgrades view updates after your stat weights change.
+- Stat Weights: a one-hander is no longer marked as an upgrade for the empty off hand of a character
+  who can't dual wield.
+- BiS List: a weapon in a list's off hand is no longer shown as an upgrade to a character who can't
+  dual wield.
+- Quest List: Ruins of Lordaeron's Bloodied Insignia no longer sends Alliance players to General
+  Marcus Jonathan to pick it up (it starts from an insignia inside the dungeon), and Abominable
+  Creatures names Captain Truman as its giver.
+- Dungeon Journal: Run Panel: after you reset a dungeon and go back in, the new run starts at the
+  door, so its time, gold and XP are no longer cut short at the first boss.
+- BiS List: a Warrior, Rogue or Hunter who hasn't trained Dual Wield is no longer offered an
+  off-hand weapon, and a list's off-hand weapon is left out of its totals until you can dual wield.
+- Dungeon Journal: Hurley Blackbreath's and Plugger Spazzring's pins on the Blackrock Depths map
+  stand where they are in the Grim Guzzler.
+- Dungeon Journal: Golem Lord Argelmach lists the Golem Heart.
+- Dungeon Journal: A Binding Contract, no longer offered on Forever, is gone from Blackrock Depths.
+- Dungeon Journal: Remember That I Love You in Ruins of Lordaeron counts its second part, from
+  Orphan Matron Nightingale.
+- Quest List: Seeking Caitlin shows as the breadcrumb to Lost in the Thicket Things.
+
+### Added
+- Stat Weights: Percent of Item Replaced (BiS List > Settings > Stat Weights, off by default) shows
+  upgrade percents against the item you'd replace instead of your whole character.
+- Professions: the recipe list shows each craft's ROI beside its profit when Show ROI is on.
+- Professions: a Highest ROI sort in the recipe list's Filter menu.
+- Destroy Cheapest: incoming and bag-item cards now show vendor and auction prices with a profit or
+  deficit comparison.
+- Discovery > Attunements: click a chain's heading to fold it; chains above your level wait folded
+  under Later, and finished ones under Finished.
+- Discovery > Attunements: a step's tooltip shows its level, the level and quest it needs, and its
+  rewards where known.
+- Dungeon Journal: on the Run Panel, a boss that drops one of your Favourites you do not have yet is
+  starred, and its tooltip names the items.
+- Dungeon Journal: the Runs tab's dungeon picker has Best times, showing only your fastest finished
+  run of each dungeon. Find it in the Journal's Runs tab.
+- Dungeon Journal: a run's details show XP per hour next to Gold per hour. Find it in the Journal's
+  Runs tab.
+- Dungeon Journal: with All dungeons picked, the Runs tab shows your character's totals: runs, time,
+  XP, gold and Need rolls. Find it in the Journal's Runs tab.
+- Stat Weights: with the Market's Include Bank on, an item weighed against your two-hander can pair
+  with a one-hander or off-hand item in your bank, and the tooltip says it is in your bank.
+- Auction Prices: a Prices From choice picks whose price comes first when Auctionator Prices and TSM
+  Prices are both on: TSM First, Auctionator First, or Auto (Auctionator for an hour after its
+  scan). Settings > Loot & Items > Auction Prices.
+- Professions: with TradeSkillMaster loaded, the Shopping List has a Copy for TSM button that gives
+  its materials as one TSM search to paste. Shopping List window, next to Clear.
+- Professions: a Trainers button on the profession window lists each rank (skill, level, cost, book
+  or quest) and every trainer of your faction by the highest rank they teach; click one for a
+  waypoint. Open a profession and click Trainers on its title bar.
+- Professions: Centaur Hoofwarmers (Leatherworking) in the Recipe Finder, with its sellers and
+  reagents.
+- Dungeon Journal: Abandoned Hope in Blackrock Depths, and the Horde paladins' Seeking the Kor Gem
+  in Blackfathom Deeps.
+- Dungeon Journal: tips for The Heart of the Mountain, Overmaster Pyron, The Love Potion, the Onyxia
+  attunement's last steps, Blackmaw Hold's Legashi chain, the Sunnyglade cave quests and Seeking the
+  Kor Gem.
+- Quest List: the Legashi quests in Azshara and Felwood that lead to Blackmaw Reclamation.
+- Scout: hunters see which beasts teach Forever's new pet abilities (Savage Rend, Swipe, Web, Pinch,
+  Tendon Rip, Mine!, Dismember, Dust Cloud, Sonic Blast, Trickster's Dance, Thunderstomp 4), and the
+  Higher Rank Alert includes them.
+- Dungeon Journal: Breadcrumb Quests lists the optional quests that lead to a dungeon's quests, at
+  the bottom of its quest list and before step 1 in a quest's chain, greyed once the quest they lead
+  to is taken. Turn it on in Settings > Dungeons & Groups > Dungeon Journal > Dungeon Pages >
+  Breadcrumb Quests.
 
 ### Changed
 - Stat Weights: on a spec that is not the one your tooltips use, the window says which spec they use,
   with a link to switch to the one you are editing.
+- A Luddite's Guide to Caring for Your Demonic Pet is left off the Library Books map and count,
+  since its cage key does not drop on Forever
+- RestedXP: with the Naowh window on, RestedXP's own flight timer is turned off once for each
+  character, as Naowh has its own, and Show Flight Timers in the window's settings turns it on
+  again.
+- Dungeon Journal: a quest you have picked up says "In log" (or "Complete") under its name, in the
+  Quest Tracker and on the dungeon's page.
+- Dungeon Journal: New Layout's dungeon page puts the map on the left and the boss portraits with
+  levels on the right; pick a boss to see only its loot and abilities, pick it again to see every
+  boss's loot.
+- Dungeon Journal: New Layout is on by default, so this is the dungeon page everyone sees unless
+  they turned New Layout off; a dungeon now opens with no boss picked.
+- Dungeon Journal: the kill log opens as a panel beside the window from the skull counter, and Map
+  Size no longer makes the window taller.
+- Dungeon Journal: Dire Maul is split into East, West and North, each with its own entrance in
+  Feralas, bosses, quests and map; your saved Dire Maul runs, loot, trash totals, moved map pins and
+  BiS route steps move to their wing, and the Group Finder recognises each wing's listings.
+- Discovery > Attunements > Class: Tier 0.5 is listed by level with your class chains instead of
+  first.
+- Auction Prices: TSM Prices uses TSM's market value for an item TSM has no lowest buyout for.
+- Professions: with an item in the Enchanting window's Item to enchant slot, Create All (and Create
+  with a quantity) keeps enchanting that item instead of stopping after one.
 
 ## 1.5.1
 
