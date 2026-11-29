@@ -18,7 +18,7 @@ local CARD_W = (POPUP_W - PAD * 2 - GAP) / 2
 local BUTTON_H, NOTE_H, ANYWAY_H = 24, 40, 18
 local PAGER_W, PAGER_H = 22, 18
 local FONT_CAPTION, FONT_NOTE, FONT_NAME = 10, 11, 12
-local CARD_INSET, PAGER_PAD, NAME_DROP, NAME_NUDGE, LINE_GAP = 2, 4, 4, 2, 1
+local CARD_INSET, PAGER_PAD, NAME_DROP, NAME_NUDGE, LINE_GAP, NAME_LINES = 2, 4, 4, 2, 1, 2
 local FONT_PRICE, LABEL_W, COL_W, PRICE_ROW = 10, 84, 88, 14
 local COMPARE_H, CMP_LABEL, CMP_COL, CMP_TOP, CMP_BOTTOM = 46, 156, 160, 4, 6
 local GOOD, BAD = St.HAVE_RGB, St.RED_RGB
@@ -157,7 +157,10 @@ local function NewCard(parent, caption, step)
     card.name = ns.Font(card, FONT_NAME, nil, T.fg)
     card.name:SetJustifyH("LEFT")
     card.name:SetWordWrap(true)
+    card.name:SetMaxLines(NAME_LINES)
     card.prices = CreateFrame("Frame", nil, card)
+    card.prices:SetPoint("TOPLEFT", card, "TOPLEFT", PAD - CARD_INSET, -(BUTTON_H + ICON + LINE_GAP))
+    card.prices:SetPoint("TOPRIGHT", card, "TOPRIGHT", -(PAD - CARD_INSET), -(BUTTON_H + ICON + LINE_GAP))
     card.prices:Hide()
     local function Cell(justify)
         local fs = ns.Font(card.prices, FONT_PRICE, nil, T.fg)
@@ -207,10 +210,6 @@ local function PaintTone(fs, tone)
     fs:SetTextColor(color.r, color.g, color.b)
 end
 
-local function ShowMarket()
-    return D.UseMarket() or S.Get("destroyCheapestMarketRank") == true
-end
-
 local function PlaceRow(parent, tag, each, stack, y, showStack, wide)
     local labelW = wide and CMP_LABEL or LABEL_W
     local colW = wide and CMP_COL or COL_W
@@ -234,29 +233,11 @@ local function PlaceRow(parent, tag, each, stack, y, showStack, wide)
     each:Show()
 end
 
-local function MeasureCard(card)
-    local nameH = FONT_NAME
-    if card.name.GetStringHeight then
-        local height = card.name:GetStringHeight()
-        if type(height) == "number" and height > 1 then nameH = height end
-    end
-    local nameBottom = BUTTON_H - NAME_NUDGE + nameH
-    local iconBottom = BUTTON_H + ICON
-    local blockTop = math.max(nameBottom, iconBottom)
-    local priceH = card.prices:IsShown() and (card.priceH or 0) or 0
-    card.needH = math.max(CARD_H, blockTop + LINE_GAP + priceH + PAGER_H + GAP * 2)
-end
-
 local function MatchCards()
-    local height = destroyCard.needH or CARD_H
-    if lootCard:IsShown() and lootCard.needH and lootCard.needH > height then height = lootCard.needH end
+    local height = destroyCard.needH
+    if lootCard:IsShown() then height = math.max(height, lootCard.needH) end
     destroyCard:SetHeight(height)
     lootCard:SetHeight(height)
-end
-
-local function HidePrices(card)
-    card.prices:Hide()
-    card.priceH = 0
 end
 
 local function FillCard(card, e, blank, at, total)
@@ -267,7 +248,7 @@ local function FillCard(card, e, blank, at, total)
     card.count:SetShown(many == true)
     if many then card.count:SetText(TEXT.COUNT:format(at, total)) end
     card.name:ClearAllPoints()
-    HidePrices(card)
+    card.prices:Hide()
     if not e then
         card.icon:Hide()
         card.qty:Hide()
@@ -277,7 +258,7 @@ local function FillCard(card, e, blank, at, total)
         card.name:SetText(blank)
         card.name:SetTextColor(T.muted.r, T.muted.g, T.muted.b)
         if card.ignore then card.ignore:Hide() end
-        MeasureCard(card)
+        card.needH = CARD_H
         return
     end
     card.icon:Show()
@@ -298,7 +279,6 @@ local function FillCard(card, e, blank, at, total)
     end
     card.icon.edge:SetColor(c.r, c.g, c.b, 1)
     local cells = D.PriceCells(e)
-    local showAH = ShowMarket()
     local showStack = cells.showStack == true
     local y = 0
     if showStack then
@@ -319,7 +299,7 @@ local function FillCard(card, e, blank, at, total)
         card.headEach:Hide()
         card.headStack:Hide()
     end
-    card.vendorTag:SetText(cells.vendorLabel)
+    card.vendorTag:SetText(TEXT.VENDOR_TAG)
     card.vendorEach:SetText(cells.vendorEach)
     PaintTone(card.vendorTag, "neutral")
     PaintTone(card.vendorEach, cells.vendorTone)
@@ -329,8 +309,8 @@ local function FillCard(card, e, blank, at, total)
     end
     PlaceRow(card.prices, card.vendorTag, card.vendorEach, card.vendorStack, y, showStack, false)
     y = y + PRICE_ROW
-    if showAH then
-        card.ahTag:SetText(cells.ahLabel)
+    if cells.ahEach then
+        card.ahTag:SetText(TEXT.AH_TAG)
         card.ahEach:SetText(cells.ahEach)
         PaintTone(card.ahTag, "neutral")
         PaintTone(card.ahEach, cells.ahTone)
@@ -345,19 +325,9 @@ local function FillCard(card, e, blank, at, total)
         card.ahEach:Hide()
         card.ahStack:Hide()
     end
-    card.priceH = y
-    local nameH = FONT_NAME
-    if card.name.GetStringHeight then
-        local height = card.name:GetStringHeight()
-        if type(height) == "number" and height > 1 then nameH = height end
-    end
-    local blockTop = math.max(BUTTON_H - NAME_NUDGE + nameH, BUTTON_H + ICON)
-    card.prices:ClearAllPoints()
-    card.prices:SetPoint("TOPLEFT", card, "TOPLEFT", PAD - CARD_INSET, -(blockTop + LINE_GAP))
-    card.prices:SetPoint("TOPRIGHT", card, "TOPRIGHT", -(PAD - CARD_INSET), -(blockTop + LINE_GAP))
     card.prices:SetHeight(y)
     card.prices:Show()
-    MeasureCard(card)
+    card.needH = math.max(CARD_H, BUTTON_H + ICON + LINE_GAP + y + PAGER_H + GAP * 2)
     if not card.ignore then return end
     local show = total ~= 0
     card.ignore:SetShown(show)
@@ -386,17 +356,16 @@ local function GapWord(delta)
     return delta > 0 and TEXT.WORD_PROFIT or TEXT.WORD_DEFICIT
 end
 
-local function GapLabel(kind, eachDelta, stackDelta, columns)
+local function GapLabel(kind, eachDelta, stackDelta, stacks)
     local left = GapWord(eachDelta)
-    local right = columns == D.STACK_COLUMNS and GapWord(stackDelta) or left
+    local right = stacks and GapWord(stackDelta) or left
     if left and left == right then return kind .. " " .. left end
     return kind
 end
 
-local function FillMetric(tag, eachFs, stackFs, kind, eachDelta, stackDelta, columns, y)
-    local showStack = columns == D.STACK_COLUMNS
-    PlaceRow(compare, tag, eachFs, stackFs, y, showStack, true)
-    tag:SetText(GapLabel(kind, eachDelta, stackDelta, columns))
+local function FillMetric(tag, eachFs, stackFs, kind, eachDelta, stackDelta, stacks, y)
+    PlaceRow(compare, tag, eachFs, stackFs, y, stacks, true)
+    tag:SetText(GapLabel(kind, eachDelta, stackDelta, stacks))
     PaintTone(tag, "neutral")
     if type(eachDelta) == "number" then
         eachFs:SetText(D.SignedCoin(eachDelta))
@@ -405,7 +374,7 @@ local function FillMetric(tag, eachFs, stackFs, kind, eachDelta, stackDelta, col
         eachFs:SetText(TEXT.UNAVAILABLE)
         PaintTone(eachFs, "neutral")
     end
-    if not showStack then return end
+    if not stacks then return end
     if type(stackDelta) == "number" then
         stackFs:SetText(D.SignedCoin(stackDelta))
         PaintTone(stackFs, D.GapTone(stackDelta))
@@ -416,16 +385,12 @@ local function FillMetric(tag, eachFs, stackFs, kind, eachDelta, stackDelta, col
 end
 
 local function FillCompare(pick, loot)
-    if not (compare and pick and loot) then
-        if compare then compare:Hide() end
-        return false
-    end
     local gaps = D.CompareGaps(pick, loot)
-    local columns = gaps.columns or 1
+    if not gaps then return false end
     local y = CMP_TOP
-    if columns == D.STACK_COLUMNS then
+    if gaps.stacks then
         compare.headEach:SetText(TEXT.COL_EACH)
-        compare.headStack:SetText(gaps.stackLabel or TEXT.COL_STACK)
+        compare.headStack:SetText(gaps.stackLabel)
         compare.headEach:ClearAllPoints()
         compare.headEach:SetPoint("TOPLEFT", compare, "TOPLEFT", CMP_LABEL, -y)
         compare.headEach:SetSize(CMP_COL, PRICE_ROW)
@@ -442,11 +407,11 @@ local function FillCompare(pick, loot)
         compare.headStack:Hide()
     end
     FillMetric(compare.vendorTag, compare.vendorEach, compare.vendorStack,
-        TEXT.CMP_VENDOR, gaps.vendorEach, gaps.vendorStack, columns, y)
+        TEXT.CMP_VENDOR, gaps.vendorEach, gaps.vendorStack, gaps.stacks, y)
     y = y + PRICE_ROW
-    if ShowMarket() then
+    if D.UseMarket() then
         FillMetric(compare.ahTag, compare.ahEach, compare.ahStack,
-            TEXT.CMP_AH, gaps.ahEach, gaps.ahStack, columns, y)
+            TEXT.AH_TAG, gaps.ahEach, gaps.ahStack, gaps.stacks, y)
         y = y + PRICE_ROW
     else
         compare.ahTag:Hide()
@@ -458,15 +423,14 @@ local function FillCompare(pick, loot)
 end
 
 local function Layout(noteText, showButton, showAnyway, showCompare)
-    local y = HEADER + (destroyCard:GetHeight() or CARD_H) + GAP
+    local y = HEADER + destroyCard:GetHeight() + GAP
     if showCompare then
         compare:ClearAllPoints()
         compare:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, -y)
         compare:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -PAD, -y)
-        local height = compare.needH or COMPARE_H
-        compare:SetHeight(height)
+        compare:SetHeight(compare.needH)
         compare:Show()
-        y = y + height + GAP
+        y = y + compare.needH + GAP
     else
         compare:Hide()
     end
@@ -497,7 +461,6 @@ local function Layout(noteText, showButton, showAnyway, showCompare)
         anywayBtn:Show()
         y = y + ANYWAY_H + GAP
     end
-    popup:SetWidth(POPUP_W)
     popup:SetHeight(y + PAD)
 end
 
@@ -594,6 +557,7 @@ function D.Build()
     D.popup = popup
     popup:Hide()
     popup:SetWidth(POPUP_W)
+    popup:SetClampedToScreen(true)
     popup:SetFrameStrata("DIALOG")
     popup:SetMovable(true)
     popup:RegisterForDrag("LeftButton")

@@ -1117,15 +1117,22 @@ NaowhForever_QoL/
   and neither does a loot that still fits. It does not hook looting, so auto-loot is left alone.
 - The offer is the cheapest stack by vendor price times count, from plain bags. Market Prices,
   off until turned on, also shows the auction house price from the last scan or the release's
-  prices. No price leaves that line off. Rank by Market Value, also off, sorts by auction price
+  prices. No price shows it as unavailable. Rank by Market Value, also off, sorts by auction price
   times the stack, cheapest first. A missing auction price stays on the vendor total, and that
   total orders the list, picks the item, and decides the not-worth warning. Ignore Old Scans
   starts off. While it is on, a price older than Older Than is shown muted and left out of that
   order, and Older Than starts at seven days. With it off, an old price is still used. Turning
   the rank or the age on or off rebuilds the list at once.
   The Destroy and Incoming cards show the vendor price for one item and the whole stack. With
-  Market Prices on, they show the auction estimate the same way. The row below them shows the
-  vendor and auction profit or deficit for one item and for the two stacks being compared.
+  Market Prices on, they show the auction estimate the same way, with the age of its scan. The
+  row below them shows the vendor and auction profit or deficit for one item and for the two
+  stacks being compared. The row is left off when the not-worth check takes the loot without
+  comparing prices: quest loot, loot with no vendor price, or with Rank by Market Value on, a
+  side with neither a fresh auction price nor a vendor price. With Rank by Market Value on, its auction line compares what the ranking
+  compares, the fresh auction price or else the vendor price, and the row is left off while
+  Market Prices is off. An item name is held to two lines,
+  which fit beside its icon, so the prices start at the same height on every card. The popup is
+  kept on screen.
   Destroy Anyway, off until turned on, adds a smaller button
   next to the not-worth warning. It still takes a click, and the same second click and delete
   window as Destroy. A bag that reports
@@ -1167,7 +1174,7 @@ NaowhForever_QoL/
   finished has nothing left to loot; the message says room was made. A bag change while the
   popup is open rebuilds the list.
 - Closing the loot window closes the popup and drops the loot it was holding, unless a delete is
-  still waiting on the game or a transfer window is still open. The You get card is drawn only
+  still waiting on the game or a transfer window is still open. The Incoming card is drawn only
   when an item is waiting in that window, so it is never an empty section. Closing the bank,
   mail, trade, vendor or quest window closes the popup when loot is not open and no delete is
   waiting. Those closes are the frames' own hide events, not a timer.

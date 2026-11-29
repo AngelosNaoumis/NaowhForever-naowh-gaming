@@ -229,7 +229,7 @@ local function Fixture()
         local quote = t.auction[id]
         if quote then return quote[1], quote[2] end
     end
-    ns.AuctionAge = function() return "" end
+    ns.AuctionAge = function(seconds) return math.floor(seconds / 86400) .. "d" end
     ns.GamepadStandDown = function() return false end
     ns.OnApply = noop
     ns.Font = widget
@@ -454,13 +454,13 @@ do
     local pickCells = t.D.PriceCells(pick)
     check(pickCells.vendorEach == "10c" and pickCells.vendorStack == "50c",
         "the Destroy card shows vendor prices for one item and the stack")
-    check(pickCells.ahEach == "40c" and pickCells.ahStack == "200c",
-        "the Destroy card shows auction prices for one item and the stack")
+    check(pickCells.ahEach == "40c (0d)" and pickCells.ahStack == "200c",
+        "the Destroy card shows auction prices for one item, with the scan's age, and the stack")
     local lootCells = t.D.PriceCells(loot)
     check(lootCells.vendorEach == "2000c" and lootCells.vendorStack == nil,
         "the Incoming card shows one price for a single item")
     local gaps = t.D.CompareGaps(pick, loot)
-    check(gaps.columns == t.D.STACK_COLUMNS and gaps.stackLabel == t.D.TEXT.COL_TOTAL,
+    check(gaps.stacks and gaps.stackLabel == t.D.TEXT.COL_TOTAL,
         "the comparison adds a total column when only the Destroy side is a stack")
     check(gaps.vendorEach == 1990 and gaps.vendorStack == 1950,
         "the vendor comparison reports the individual and total profit")
@@ -479,8 +479,55 @@ do
     t.Fill({ { 10 } })
     t.D.Scan()
     local cells = t.D.PriceCells(t.D.picks[1])
-    check(cells.ahEach == "40c" and cells.ahTone == "muted",
-        "a stale auction estimate is still shown muted")
+    check(cells.ahEach == "40c (8d)" and cells.ahTone == "muted",
+        "a stale auction estimate is still shown muted, with its age")
+end
+
+-- Market Prices alone shows auction prices; Rank by Market Value only reads them.
+do
+    local t = Fixture()
+    t.settings.destroyCheapestMarketRank = true
+    t.auction[10] = { 40, 1000 }
+    t.Fill({ { 10, 5 } })
+    t.Open({ 50 })
+    local cells = t.D.PriceCells(t.D.picks[1])
+    check(cells.ahEach == nil and cells.ahStack == nil, "ranking by market value with Market Prices off shows no AH price")
+    check(t.D.CompareGaps(t.D.picks[1], t.D.loots[1]) == nil,
+        "and leaves off the comparison its warning would not agree with")
+    t.settings.destroyCheapestMarket = true
+    check(t.D.PriceCells(t.D.picks[1]).ahEach == "40c (0d)", "Market Prices on shows it")
+end
+
+-- The comparison is left off when the not-worth check does not compare prices.
+do
+    local t = Fixture()
+    t.Fill({ { 10, 5 } })
+    t.Open({ 50 })
+    local pick, loot = t.D.picks[1], t.D.loots[1]
+    loot.quest = true
+    check(t.D.WorthIt(pick, loot) and t.D.CompareGaps(pick, loot) == nil, "quest loot has no comparison")
+    t.Close()
+    t.Open({ 21 })
+    pick, loot = t.D.picks[1], t.D.loots[1]
+    check(t.D.WorthIt(pick, loot) and t.D.CompareGaps(pick, loot) == nil,
+        "loot with no vendor price has no comparison")
+end
+
+-- Ranking by market value, the auction line compares what the warning compares.
+do
+    local t = Fixture()
+    t.settings.destroyCheapestMarket = true
+    t.settings.destroyCheapestMarketRank = true
+    t.auction[10] = { 500, 1000 }
+    t.Fill({ { 10, 5 } })
+    t.Open({ 50 })
+    local pick, loot = t.D.picks[1], t.D.loots[1]
+    local gaps = t.D.CompareGaps(pick, loot)
+    check(gaps.ahStack == 2000 - 2500 and gaps.ahEach == 2000 - 500,
+        "loot with no auction price is compared on its vendor price, as the ranking does")
+    check(not t.D.WorthIt(pick, loot) and t.D.GapTone(gaps.ahStack) == "bad",
+        "the comparison shows a deficit when the loot is not worth it")
+    check(gaps.vendorStack == 2000 - 50, "the vendor line stays on vendor prices")
 end
 
 print(("test-destroy-cheapest: %d checks passed"):format(checks))
