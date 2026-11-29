@@ -1965,6 +1965,9 @@ end
 
 -- a character RestedXP has not met: what is turned on for the account is set for it once, and only if wished
 do
+    local withFlights = false
+    -- The Naowh Flight Timer: QoL loaded, its module and the Flight Timer on.
+    local qol = { loaded = true, enabled = true, flightTimer = true }
     local function Rxp(profile)
         local rxp = { activeTheme = { name = "RXP Blue" }, themes = { ["RXP Blue"] = { name = "RXP Blue" } },
             registered = {}, reloads = {}, settings = { profile = profile }, arrowFrame = { points = {} } }
@@ -1975,6 +1978,9 @@ do
             self.reloads[#self.reloads + 1] = self.settings.profile.activeTheme
             self.activeTheme = self.themes[self.settings.profile.activeTheme]
         end
+        rxp.hides = 0
+        function rxp.HideTimers() rxp.hides = rxp.hides + 1 end
+        if withFlights then rxp.FPDB = {} end
         return rxp
     end
     local function Run(account, profile, guid, window, starting)
@@ -1982,6 +1988,12 @@ do
         local rxp = Rxp(profile)
         if not starting then env.RXP = rxp end
         env.UnitGUID = function() return guid end
+        local loaded = env.C_AddOns.IsAddOnLoaded
+        env.C_AddOns.IsAddOnLoaded = function(name)
+            if name == "NaowhForever_QoL" then return qol.loaded end
+            return loaded(name)
+        end
+        ns.QoLSettings = { Get = function(key) return qol[key] end }
         local confirms = {}
         ns.ConfirmReload = function(text) confirms[#confirms + 1] = text end
         local windowOn = window == true
@@ -2151,6 +2163,50 @@ do
     Logout(boot)
     Check(pickedV2.enableV2Interface == true and pickedV2.activeTheme == "NaowhForever:crimson",
         "nor with the interface to turn on")
+
+    -- RestedXP's flight timer: the Naowh Flight Timer shows the same, so it is turned off once for a character, window on
+    withFlights = true
+    local flightProfile = { activeTheme = "RXP Blue" }
+    local flightAccount = {}
+    local flightRxp = Run(flightAccount, flightProfile, "Player-F", true, true)
+    Check(flightProfile.showFlightTimers == false and flightAccount.rxpFlightOff["Player-F"] == true and flightRxp.hides == 0,
+        "the window on, RestedXP with flight times: its flight timer is turned off once, and no bar is touched")
+    flightProfile.showFlightTimers = true
+    Run(flightAccount, flightProfile, "Player-F", true, true)
+    Check(flightProfile.showFlightTimers == true, "what the player sets after is theirs: it is not written again")
+    local flightOther = { activeTheme = "RXP Blue" }
+    Run(flightAccount, flightOther, "Player-F2", true, true)
+    Check(flightOther.showFlightTimers == false and flightAccount.rxpFlightOff["Player-F2"] == true,
+        "another character is done once as well")
+    local flightOff, flightOffAccount = { activeTheme = "RXP Blue" }, {}
+    local _, flightOffNs = Run(flightOffAccount, flightOff, "Player-F3", false, true)
+    flightOffNs.RXPFlightTimersDefault()
+    Check(flightOff.showFlightTimers == nil and flightOffAccount.rxpFlightOff == nil,
+        "the window off: nothing is written, and nothing is kept, at login or when asked")
+    local flightNobody = { activeTheme = "RXP Blue" }
+    Run({}, flightNobody, nil, true, true)
+    Check(flightNobody.showFlightTimers == nil, "no character to say who it is: nothing")
+    for _, key in ipairs({ "flightTimer", "enabled", "loaded" }) do
+        qol[key] = false
+        local kept, keptAccount = { activeTheme = "RXP Blue" }, {}
+        Run(keptAccount, kept, "Player-Q", true, true)
+        Check(kept.showFlightTimers == nil and keptAccount.rxpFlightOff == nil,
+            "no Naowh Flight Timer (" .. key .. " off): RestedXP's is the only one, so it is left on and not kept as done")
+        qol[key] = true
+    end
+    local early, earlyAccount = { activeTheme = "RXP Blue" }, {}
+    local earlyRxp, earlyNs, _, _, earlyBoot, SetEarlyWindow = Run(earlyAccount, early, "Player-E", false, true)
+    SetEarlyWindow(true)
+    earlyRxp.ShowTimers = function() end
+    earlyNs.SetRXPFlightTimers(true)
+    Login(earlyBoot)
+    Check(early.showFlightTimers == true and earlyAccount.rxpFlightOff["Player-E"] == true,
+        "the switch used before the default ever ran: the player's choice stands at the next login")
+    withFlights = false
+    local flightNone, flightNoneAccount = { activeTheme = "RXP Blue" }, {}
+    Run(flightNoneAccount, flightNone, "Player-F4", true, true)
+    Check(flightNone.showFlightTimers == nil and flightNoneAccount.rxpFlightOff == nil,
+        "RestedXP without flight times: nothing is written, and it is not kept as done")
 
     -- by hand, with it off and the character seen
     local manual = { activeTheme = "RXP Blue" }
