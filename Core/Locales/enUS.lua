@@ -1270,6 +1270,7 @@ L["%s%s%d of %d"] = true
 L["%s%s: opens %s"] = true
 L["%s%s|r is ready to learn."] = true
 L["%s's %s"] = true
+L["< All bosses"] = true
 L["%s's extra lines run a script, so they were left out. Write scripts in /macro."] = true
 L["%s's settings"] = true
 L["%s, %d buttons%s"] = true

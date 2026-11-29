@@ -138,18 +138,22 @@ local function CutWidest(count, room, total)
 end
 
 local function FitSegments(bar, count, width)
-    local room, total = math.max(count, width), 0
+    local room, total, widest = math.max(count, width), 0, 0
     local minimum = math.min(TEXT_TAB_INSET * 2 + MARK_ROOM + 1, math.max(1, math.floor(room / count)))
     for i = 1, count do
         local button = bar.buttons[i]
         button.fit, button.pad = button.want + TEXT_TAB_INSET * 2, minimum
         fitOrder[i] = button
         total = total + button.fit
+        widest = math.max(widest, button.fit)
     end
     for i = count + 1, #fitOrder do fitOrder[i] = nil end
     if total <= room then
-        local spare = (room - total) / count
-        for i = 1, count do bar.buttons[i].fit = math.floor(bar.buttons[i].fit + spare) end
+        local even, spare = math.floor(room / count), (room - total) / count
+        for i = 1, count do
+            local button = bar.buttons[i]
+            button.fit = bar.equal and even >= widest and even or math.floor(button.fit + spare)
+        end
         return
     end
     table.sort(fitOrder, Widest)
@@ -158,17 +162,21 @@ end
 
 local function FitForeverTabs(bar, count, width)
     local room = width - St.FOREVER_TAB_GAP * (count - 1)
-    local total = 0
+    local total, widest = 0, 0
     for i = 1, count do
         local button = bar.buttons[i]
         button.fit, button.pad, button.cut = button.want, button.capRoom or 0, nil
         button.text:SetWidth(0)
         total = total + button.want
+        widest = math.max(widest, button.want)
     end
     if total <= room then
-        if bar.asButtons then
-            local spare = (room - total) / count
-            for i = 1, count do bar.buttons[i].fit = math.floor(bar.buttons[i].fit + spare) end
+        if bar.asButtons or bar.equal then
+            local even, spare = math.floor(room / count), (room - total) / count
+            for i = 1, count do
+                local button = bar.buttons[i]
+                button.fit = bar.equal and even >= widest and even or math.floor(button.fit + spare)
+            end
         end
         return
     end
@@ -209,7 +217,7 @@ function Parts.SetTabs(bar, items)
     for i = 1, #items do
         local button = bar.buttons[i]
         local w = button.fit
-        if (not ns.foreverSkin or bar.asButtons) and i == #items then w = math.max(1, width - x) end
+        if (not ns.foreverSkin or bar.asButtons or bar.equal) and i == #items then w = math.max(1, width - x) end
         button:SetSize(w, TAB_H)
         button:SetPoint("LEFT", x, 0)
         if not ns.foreverSkin then

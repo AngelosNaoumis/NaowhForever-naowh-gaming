@@ -105,7 +105,7 @@ Shared/
                    help tip, list bars, headings, scroll chevrons, a card on the game's card art
                    (Parts.ForeverCard), a window's Journeys art (Parts.ForeverWindowArt), and the
                    options window's header band and metal rails (Parts.ForeverPanes)
-  UI/Tabs.lua      a switch of parts side by side (Parts.Tabs), and a search box (Parts.SearchBox)
+  UI/Tabs.lua      a switch of parts side by side (Parts.Tabs; `bar.equal` gives each the same width), and a search box (Parts.SearchBox)
   UI/SettingsCard.lua a module's card at the top of its settings page: the logo, a line or two, and the
                    button that opens its window
   UI/Tracker.lua   a tracker's small window (Parts.TrackerPanel), and a list row's bands
@@ -724,6 +724,9 @@ What a comment in the code used to say, in short. The house rules behind it are 
   Its seventh, `asButtons`, is for a choice of value rather than of page (The Market's durations):
   Naowh draws it as the same segments, the Forever skin as red buttons.
 - Tab labels shorten only when their strip has no room, and show the full label on hover.
+- A strip with `bar.equal` set fills its row on both skins, each tab an even share of it. When the
+  widest tab needs more than an even share, each keeps its own width plus an even share of the room
+  left over, so no label is cut while the row has room for it.
   An item's optional `note` is drawn after its label and measured with it (The Market's counts), so a
   count never covers the label; the caller sets it and calls `Parts.SetTabs` again.
   Changing the tab list repaints reused buttons so a previous selection cannot stay lit.

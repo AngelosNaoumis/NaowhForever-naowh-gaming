@@ -344,6 +344,22 @@ do
     local whole = true
     for _, button in ipairs(panel.buttons) do whole = whole and not button.cut end
     check("Naowh: The Market's four panel tabs, with counts, fit its 380-wide panel whole", whole)
+    local even = Parts.Tabs(New("Frame"), 360, dock, function() end, true)
+    even.equal = true
+    local fits = 0
+    for _, button in ipairs(even.buttons) do
+        button.text.GetStringWidth = function(self) return measured[self.text] end
+        fits = fits + measured[button.text.text] + markRoom + 2 * ns.Shared.Style.TAB_TEXT_INSET
+    end
+    even:SetWidth(fits + 4)
+    Parts.SetTabs(even, dock)
+    whole = true
+    for _, button in ipairs(even.buttons) do whole = whole and not button.cut end
+    check("Naowh: equal tabs give a long label its own room when an even share is too narrow", whole
+        and even.buttons[3].w > even.buttons[1].w)
+    even:SetWidth(800)
+    Parts.SetTabs(even, dock)
+    check("Naowh: and share the row evenly when every label fits", even.buttons[1].w == 200 and even.buttons[3].w == 200)
     Parts.SetTabs(tabs, { items[2], items[1] })
     check("Naowh: reused buttons follow keys after reordering", not a.mark.shown and b.mark.shown and not tabs.buttons[3].shown)
     check("Naowh: a label moves back to the middle once its tab is no longer picked", TextX(a) == 0 and TextX(b) == markRoom / 2)
@@ -559,6 +575,24 @@ do
     Parts.SetTabs(cut, { { key = "a", label = "A" } })
     check("and gives a tab back its full width once the row has room", cut.buttons[1].w == cut.buttons[1].want
         and not cut.buttons[1].cut and cut.buttons[1].text.w == 0)
+    local sizes = { A = 20, B = 90, C = 30 }
+    local even = Parts.Tabs(New("Frame"), 300, three, function() end)
+    even.equal = true
+    local wants = 0
+    for _, button in ipairs(even.buttons) do
+        button.text.GetStringWidth = function(self) return sizes[self.text] end
+        wants = wants + sizes[button.text.text] + button.capRoom
+    end
+    even:SetWidth(wants + 2 * St.FOREVER_TAB_GAP + 3)
+    Parts.SetTabs(even, three)
+    local roomy = true
+    for _, button in ipairs(even.buttons) do roomy = roomy and button.w >= button.want and not button.cut end
+    check("equal tabs fill the row, a long label keeping its own room", roomy
+        and even.buttons[3].points[#even.buttons[3].points][2] + even.buttons[3].w == even.w)
+    even:SetWidth(RowW(300))
+    Parts.SetTabs(even, three)
+    check("and share it evenly when every label fits", even.buttons[1].w == 300 and even.buttons[2].w == 300
+        and even.buttons[3].w == 300)
     local choice = Parts.Tabs(New("Frame"), 300, three, function() end, nil, nil, true)
     Parts.PaintTabs(choice, "b")
     local first, chosen, last = choice.buttons[1], choice.buttons[2], choice.buttons[3]
