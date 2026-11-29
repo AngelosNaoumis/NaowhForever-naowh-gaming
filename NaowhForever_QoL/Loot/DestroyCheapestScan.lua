@@ -361,7 +361,7 @@ function D.ReadLoot()
     D.lootIndex = 1
     if not D.LootShown() then return end
     for i = 1, GetNumLootItems() or 0 do
-        if LootSlotHasItem(i) and GetLootSlotType(i) == LOOT_SLOT_ITEM then
+        if LootSlotHasItem(i) and GetLootSlotType(i) == Enum.LootSlotType.Item then
             local texture, name, qty, currencyID, quality, _, isQuest, questID, _, isCoin = GetLootSlotInfo(i)
             if texture and not isCoin and not currencyID then
                 local link = GetLootSlotLink(i)

@@ -148,10 +148,13 @@ local function Fixture()
     end
     env.BACKPACK_CONTAINER, env.NUM_BAG_SLOTS, env.NUM_TOTAL_EQUIPPED_BAG_SLOTS = 0, 4, 4
     env.ERR_INV_FULL, env.ERR_BAG_FULL = "ERR_INV_FULL", "ERR_BAG_FULL"
-    env.LOOT_SLOT_ITEM = 1
     env.ITEM_QUALITY_COLORS = {}
     for q = 0, 7 do env.ITEM_QUALITY_COLORS[q] = { r = 1, g = 1, b = 1 } end
-    env.Enum = { ItemWeaponSubclass = { Fishingpole = 20 }, ItemBind = { OnAcquire = BIND_ON_ACQUIRE, Quest = BIND_QUEST } }
+    env.Enum = {
+        ItemWeaponSubclass = { Fishingpole = 20 },
+        ItemBind = { OnAcquire = BIND_ON_ACQUIRE, Quest = BIND_QUEST },
+        LootSlotType = { Item = 1 },
+    }
 
     local function Slot(bag, slot)
         local b = t.bags[bag]
