@@ -144,13 +144,9 @@ function D.Quote(itemID)
     return price, age, age <= StaleLimit()
 end
 
-local function ApplyMarket(e, itemID, count)
-    e.market, e.marketAge, e.marketFresh, e.marketChecked = nil, nil, nil, nil
-    if not (RankMarket() and itemID) then return end
-    e.marketChecked = true
-    local price, age, fresh = D.Quote(itemID)
-    if not price then return end
-    e.market, e.marketAge, e.marketFresh = price * (count or 1), age, fresh
+local function ApplyMarket(e)
+    e.market, e.marketUnit, e.marketAge, e.marketFresh, e.marketChecked = nil, nil, nil, nil, nil
+    if RankMarket() then D.EnsureMarket(e) end
 end
 
 local function RankValue(e)
@@ -254,7 +250,8 @@ local function ScanSlot(bag, slot)
     e.bag, e.slot, e.itemID = bag, slot, info.itemID
     e.link, e.icon, e.name = info.hyperlink, info.iconFileID, name
     e.count, e.quality, e.value = count, quality, vendor * count
-    ApplyMarket(e, info.itemID, count)
+    e.vendor = vendor
+    ApplyMarket(e)
     e.rank = RankValue(e)
     if OverCap(e.rank, maxValue) then
         D.used = D.used - 1
@@ -340,7 +337,7 @@ function D.ReadLoot()
                 e.quest = (isQuest or questID) and true or false
                 e.vendor = vendor
                 e.value = vendor and vendor > 0 and vendor * e.count or nil
-                ApplyMarket(e, e.itemID, e.count)
+                ApplyMarket(e)
                 D.loots[#D.loots + 1] = e
                 if e.slot == keepSlot then D.lootIndex = #D.loots end
             end
@@ -364,15 +361,21 @@ function D.Matches(pick)
     return not OverCap(worth, MaxValue())
 end
 
-function D.WorthIt(pick, loot)
-    if not loot or loot.quest then return true end
+function D.WorthValues(pick, loot)
+    if loot.quest then return end
     if not RankMarket() then
-        if not loot.vendor or loot.vendor <= 0 then return true end
-        return loot.vendor * loot.count >= pick.value
+        if not loot.vendor or loot.vendor <= 0 then return end
+        return pick.value, loot.vendor * loot.count
     end
     local offer = RankValue(pick) or 0
-    if offer <= 0 then return true end
+    if offer <= 0 then return end
     local gain = RankValue(loot)
-    if not gain or gain <= 0 then return true end
-    return gain >= offer
+    if not gain or gain <= 0 then return end
+    return offer, gain
+end
+
+function D.WorthIt(pick, loot)
+    if not loot then return true end
+    local offer, gain = D.WorthValues(pick, loot)
+    return not offer or gain >= offer
 end

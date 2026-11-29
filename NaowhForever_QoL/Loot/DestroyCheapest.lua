@@ -4,6 +4,7 @@ local ns = _G.NaowhForever
 local GetContainerNumFreeSlots = C_Container.GetContainerNumFreeSlots
 
 local S = ns.QoLSettings
+local Coins = ns.Shared.Parts.Coins
 
 local D = {}
 ns.DestroyCheapest = D
@@ -20,7 +21,6 @@ D.STALE_RANGE = { 1, 30, 1 }
 D.TEXT = {
     BLANK_DESTROY = ns.L("Nothing safe to destroy"),
     DESTROY = ns.L("Destroy"),
-    LOOT = ns.L("You get"),
     WAITING = ns.L("Waiting for the bags to update."),
     DIALOG = ns.L("Confirm the delete in the game window. Cancel puts it back."),
     STUCK = ns.L("That item is still on your cursor. Click its bag slot to put it back."),
@@ -37,8 +37,7 @@ D.TEXT = {
     BLOCKED = ns.L("the game did not delete that, so it is back in your bags."),
     RETURNED = ns.L("that item is back in your bags."),
     IGNORED = ns.L("will not suggest %s again."),
-    MARKET = ns.L("AH %s"),
-    MARKET_OLD = ns.L("AH %s (%s)"),
+    MARKET_OLD = ns.L("%s (%s)"),
     COUNT = ns.L("%d/%d"),
     LIST_HEAD = ns.L("Ignored Items (%d)"),
     LIST_EMPTY = ns.L("Nothing ignored yet. Ignore Item on the popup adds the one you are looking at."),
@@ -49,6 +48,16 @@ D.TEXT = {
     ANYWAY = "Destroy Anyway",
     DESTROY_LOOT = "Destroy & Loot",
     DESTROY_ONLY = "Destroy",
+    INCOMING = ns.L("Incoming"),
+    VENDOR_TAG = ns.L("Vendor:"),
+    AH_TAG = ns.L("AH est."),
+    UNAVAILABLE = ns.L("unavailable"),
+    COL_EACH = ns.L("Individual"),
+    COL_STACK = ns.L("Stack (column)"),
+    COL_TOTAL = ns.L("Total"),
+    CMP_VENDOR = ns.L("Vendor"),
+    WORD_PROFIT = ns.L("Profit"),
+    WORD_DEFICIT = ns.L("Deficit"),
 }
 
 D.picks, D.pool, D.used = {}, {}, 0
@@ -59,6 +68,7 @@ D.pendingLoads, D.loadCount = {}, 0
 D.setItems = {}
 D.transferHooks = {}
 D.watch = CreateFrame("Frame")
+local priceCells, compareGaps = {}, {}
 
 function D.On()
     return S.Get("enabled") and S.Get("destroyCheapest")
@@ -121,4 +131,74 @@ end
 
 function D.Opened()
     return D.popup and D.popup:IsShown()
+end
+
+function D.EnsureMarket(e)
+    if e.marketChecked or not e.itemID then return end
+    e.marketChecked = true
+    local price, age, fresh = D.Quote(e.itemID)
+    if not price then return end
+    e.market, e.marketUnit, e.marketAge, e.marketFresh = price * e.count, price, age, fresh
+end
+
+function D.PriceCells(e)
+    local cells = wipe(priceCells)
+    local count = e.count
+    cells.showStack = count > 1
+    cells.vendorEach, cells.vendorTone = D.TEXT.UNAVAILABLE, "muted"
+    if e.vendor then
+        cells.vendorEach = Coins(e.vendor)
+        if e.vendor > 0 then cells.vendorTone = "fg" end
+        if cells.showStack then cells.vendorStack = Coins(e.vendor * count) end
+    end
+    if not D.UseMarket() then return cells end
+    D.EnsureMarket(e)
+    cells.ahEach, cells.ahTone = D.TEXT.UNAVAILABLE, "muted"
+    if e.marketUnit then
+        local coins = Coins(e.marketUnit)
+        cells.ahEach = e.marketAge and D.TEXT.MARKET_OLD:format(coins, ns.AuctionAge(e.marketAge)) or coins
+        if e.marketFresh then cells.ahTone = "fg" end
+        if cells.showStack then cells.ahStack = Coins(e.marketUnit * count) end
+    end
+    return cells
+end
+
+function D.CompareGaps(pick, loot)
+    local offer, gain = D.WorthValues(pick, loot)
+    if not offer then return end
+    local rank = S.Get("destroyCheapestMarketRank") == true
+    local market = D.UseMarket()
+    if rank and not market then return end
+    local out = wipe(compareGaps)
+    local pickCount, lootCount = pick.count, loot.count
+    if loot.vendor then
+        out.vendorEach = loot.vendor - pick.vendor
+        out.vendorStack = loot.vendor * lootCount - pick.vendor * pickCount
+    end
+    if rank then
+        out.ahEach = gain / lootCount - offer / pickCount
+        out.ahStack = gain - offer
+    elseif market then
+        D.EnsureMarket(pick)
+        D.EnsureMarket(loot)
+        if pick.marketFresh and loot.marketFresh then
+            out.ahEach = loot.marketUnit - pick.marketUnit
+            out.ahStack = loot.market - pick.market
+        end
+    end
+    out.stacks = pickCount > 1 or lootCount > 1
+    if out.stacks then out.stackLabel = lootCount == 1 and D.TEXT.COL_TOTAL or D.TEXT.COL_STACK end
+    return out
+end
+
+function D.GapTone(delta)
+    if delta > 0 then return "good" end
+    if delta < 0 then return "bad" end
+    return "neutral"
+end
+
+function D.SignedCoin(delta)
+    if delta > 0 then return "+" .. Coins(delta) end
+    if delta < 0 then return "-" .. Coins(-delta) end
+    return Coins(0)
 end
