@@ -4873,6 +4873,7 @@ L["Unlock to drag the header and resize with the bottom-right grip."] = "Раз�
 L["Unmark"] = "Снять пометку"
 L["Unmark every item marked as junk?"] = "Снять пометку хлама со всех предметов?"
 L["unpriced"] = "без цены"
+L["Unused until you can dual wield."] = "Не используется, пока вы не умеете сражаться двумя оружиями."
 L["Unused while your main hand's BiS is a two-hander."] = "Не используется, пока BiS правой руки двуручное."
 L["Up"] = "Вверх"
 L["Up for a roll"] = "Разыгрывается"

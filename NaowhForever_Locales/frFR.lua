@@ -4873,6 +4873,7 @@ L["Unlock to drag the header and resize with the bottom-right grip."] = "Déverr
 L["Unmark"] = "Démarquer"
 L["Unmark every item marked as junk?"] = "Démarquer tous les objets marqués comme camelote ?"
 L["unpriced"] = "sans prix"
+L["Unused until you can dual wield."] = "Inutilisé tant que vous ne pouvez pas utiliser deux armes."
 L["Unused while your main hand's BiS is a two-hander."] = "Inutilisé tant que le BiS de votre main droite est une arme à deux mains."
 L["Up"] = "Haut"
 L["Up for a roll"] = "En jeu"
