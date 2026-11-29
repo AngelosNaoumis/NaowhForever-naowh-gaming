@@ -158,7 +158,6 @@ local function ApplyMarket(e)
 end
 
 local function RankValue(e)
-    if type(e) ~= "table" then return end
     local count = D.RankQty() == "unit" and 1 or (e.count or 1)
     if RankMarket() and e.marketFresh and type(e.marketUnit) == "number" then
         return e.marketUnit * count
@@ -168,7 +167,6 @@ local function RankValue(e)
 end
 
 local function CapValue(e)
-    if type(e) ~= "table" then return end
     local count = e.count or 1
     if RankMarket() and e.marketFresh and type(e.marketUnit) == "number" then
         return e.marketUnit * count
