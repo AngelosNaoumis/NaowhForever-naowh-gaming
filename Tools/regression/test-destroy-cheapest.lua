@@ -585,6 +585,34 @@ do
     check(t.Offered(62) == nil, "a class-7 non-reagent does not activate the reagent-bag offer")
 end
 
+-- Cost: a loot-slot change with the reagent-bag option on rescans every full ordinary bag and
+-- the reagent bag before repainting the popup.
+do
+    local t = Fixture()
+    t.settings.destroyCheapestReagentBag = true
+    local slots = 0
+    for bag = 0, 4 do
+        local count = bag == 0 and 16 or 20
+        t.bags[bag] = { n = count }
+        for slot = 1, count do t.bags[bag][slot] = { id = 10, count = 1 } end
+        slots = slots + count
+    end
+    t.bags[5] = { n = 20 }
+    for slot = 1, t.bags[5].n do t.bags[5][slot] = { id = 62, count = 1 } end
+    slots = slots + t.bags[5].n
+    t.Open({ 60 })
+    for _ = 1, 20 do t.Event("LOOT_SLOT_CHANGED") end
+    collectgarbage("collect")
+    collectgarbage("stop")
+    local events, start = 500, os.clock()
+    for _ = 1, events do t.Event("LOOT_SLOT_CHANGED") end
+    local ms = (os.clock() - start) * 1000 / events
+    collectgarbage("restart")
+    print(("destroy cheapest: %d slots, %.3f ms per LOOT_SLOT_CHANGED"):format(slots, ms))
+    local slack = dofile("Tools/regression/timing_slack.lua")
+    check(ms < 5 * slack, "a full-bag LOOT_SLOT_CHANGED scan takes under 5 ms")
+end
+
 -- The second click re-checks the reagent-bag conditions.
 do
     local t = Fixture()
