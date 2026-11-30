@@ -9240,3 +9240,6 @@ L["Ranks by the whole stack or by one item."] = true
 L["Batch (stack)"] = true
 L["Individual (unit)"] = true
 L["Vendor est."] = true
+L["Leave Bind on Pickup Items"] = true
+L["Leaves Bind on Pickup items in the loot window. The game's own Auto Loot still takes them."] = true
+L["Needs Faster Auto Loot or Hide Blizzard Loot Window"] = true

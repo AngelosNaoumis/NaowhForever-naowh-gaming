@@ -10720,3 +10720,6 @@ L["Ranks by the whole stack or by one item."] = "Ранжирует по все�
 L["Batch (stack)"] = "Партия (стопка)"
 L["Individual (unit)"] = "Отдельно (один)"
 L["Vendor est."] = "Торговец, оценка"
+L["Leave Bind on Pickup Items"] = "Оставлять предметы, становящиеся персональными при поднятии"
+L["Leaves Bind on Pickup items in the loot window. The game's own Auto Loot still takes them."] = "Оставляет в окне добычи предметы, становящиеся персональными при поднятии. Автосбор самой игры всё равно их забирает."
+L["Needs Faster Auto Loot or Hide Blizzard Loot Window"] = "Нужен Быстрый автосбор добычи или Скрытие окна добычи Blizzard"

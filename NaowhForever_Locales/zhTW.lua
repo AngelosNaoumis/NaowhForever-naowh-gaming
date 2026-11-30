@@ -10722,3 +10722,6 @@ L["Ranks by the whole stack or by one item."] = "依整組或單個物品排序�
 L["Batch (stack)"] = "整組（堆疊）"
 L["Individual (unit)"] = "單個（單位）"
 L["Vendor est."] = "商人估價"
+L["Leave Bind on Pickup Items"] = "保留拾取後綁定的物品"
+L["Leaves Bind on Pickup items in the loot window. The game's own Auto Loot still takes them."] = "把拾取後綁定的物品留在拾取視窗中。遊戲內建的自動拾取仍會拿走它們。"
+L["Needs Faster Auto Loot or Hide Blizzard Loot Window"] = "需要開啟快速自動拾取或隱藏暴雪拾取視窗"

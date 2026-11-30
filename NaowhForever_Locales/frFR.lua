@@ -10730,3 +10730,6 @@ L["Ranks by the whole stack or by one item."] = "Classe selon la pile entière o
 L["Batch (stack)"] = "Lot (pile)"
 L["Individual (unit)"] = "Individuel (unité)"
 L["Vendor est."] = "Marchand est."
+L["Leave Bind on Pickup Items"] = "Laisser les objets liés quand ramassés"
+L["Leaves Bind on Pickup items in the loot window. The game's own Auto Loot still takes them."] = "Laisse les objets liés quand ramassés dans la fenêtre de butin. La fouille automatique du jeu les prend quand même."
+L["Needs Faster Auto Loot or Hide Blizzard Loot Window"] = "Nécessite Fouille automatique plus rapide ou Masquer la fenêtre de butin de Blizzard"

@@ -10720,3 +10720,6 @@ L["Ranks by the whole stack or by one item."] = "Ordena por la pila completa o p
 L["Batch (stack)"] = "Lote (pila)"
 L["Individual (unit)"] = "Individual (unidad)"
 L["Vendor est."] = "Venta est."
+L["Leave Bind on Pickup Items"] = "Dejar objetos que se ligan al recogerlos"
+L["Leaves Bind on Pickup items in the loot window. The game's own Auto Loot still takes them."] = "Deja en la ventana de botín los objetos que se ligan al recogerlos. El despojo automático del juego los coge igualmente."
+L["Needs Faster Auto Loot or Hide Blizzard Loot Window"] = "Requiere Despojo automático más rápido u Ocultar la ventana de botín de Blizzard"
