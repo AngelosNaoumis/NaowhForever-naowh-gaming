@@ -49,7 +49,7 @@ local function Fixture()
     local env = setmetatable({}, { __index = _G })
     env._G = env
     local t = { env = env, settings = {}, deleted = 0, picked = 0, printed = {}, auction = {},
-        linkVendor = {}, missingLinks = {}, itemFamilies = {}, buttons = {}, modals = {} }
+        linkVendor = {}, missingLinks = {}, itemFamilies = {}, buttons = {}, modals = {}, fonts = {} }
     local defaults = {
         enabled = true, destroyCheapest = true,
         destroyCheapestPoor = true, destroyCheapestCommon = true, destroyCheapestUncommon = true,
@@ -272,7 +272,11 @@ local function Fixture()
     ns.AuctionAge = function(seconds) return math.floor(seconds / 86400) .. "d" end
     ns.GamepadStandDown = function() return false end
     ns.OnApply = noop
-    ns.Font = widget
+    ns.Font = function()
+        local font = widget()
+        t.fonts[#t.fonts + 1] = font
+        return font
+    end
     ns.Button = function(_, label, _, _, onClick)
         local b = widget()
         b:Show()
@@ -633,8 +637,31 @@ do
         "the vendor comparison reports the individual and total profit")
     check(gaps.ahEach == 2460 and gaps.ahStack == 2300,
         "the auction comparison reports the individual and total profit")
+    local ageLabel
+    for _, font in ipairs(t.fonts) do
+        if font:GetText() == "AH est. Profit (0d)" then ageLabel = true end
+    end
+    check(gaps.ahAge == "0d" and ageLabel, "the comparison prints one age when both displayed scan ages match")
     check(t.D.SignedCoin(-25) == "-25c" and t.D.GapTone(-25) == "bad",
         "a deficit has a signed price and the deficit tone")
+end
+
+do
+    local t = Fixture()
+    t.settings.destroyCheapestMarket = true
+    t.auction[10], t.auction[50] = { 40, 1000 - 86400 }, { 2500, 1000 - 2 * 86400 }
+    t.Fill({ { 10, 5 } })
+    t.Open({ 50 })
+    local function Gaps() return t.D.CompareGaps(t.D.picks[1], t.D.loots[1]) end
+    check(Gaps().ahAge == "1d / 2d", "different ages are listed Destroy first and Incoming second")
+    t.auction[10] = { 40, 1000 - 8 * 86400 }
+    t.S.Set("destroyCheapestMarketStale", true)
+    check(not Gaps().ahAge, "an unavailable AH comparison has no age")
+    t.S.Set("destroyCheapestMarketRank", true)
+    check(Gaps().ahAge == "2d", "a stale quote replaced by vendor price does not contribute its age")
+    t.auction[50] = { 2500 }
+    t.D.Refresh()
+    check(not Gaps().ahAge, "an unknown timestamp never implies a scan age")
 end
 
 -- An old market scan stays visible but muted when it is excluded from comparisons.
@@ -856,6 +883,17 @@ do
     panel.add.click()
     check(t.D.Ignored(MINING_PICK) and Row(MINING_PICK) and t.db.destroyCheapestIgnore[MINING_PICK] == nil,
         "adding a removed default restores its built-in state without writing a duplicate")
+    panel.entry:SetText("10")
+    panel.add.click()
+    t.db.destroyCheapestPos = { point = "CENTER" }
+    panel.restore.click()
+    check(t.confirm.text == t.D.TEXT.RESTORE_ASK and t.D.Ignored(10) and not t.D.Ignored(FISHING_POLE),
+        "Restore Defaults waits for confirmation before changing the list")
+    t.confirm.accept()
+    check(t.db.destroyCheapestIgnore == nil and not Row(10) and Row(FISHING_POLE) and Row(HEARTHSTONE),
+        "Restore Defaults restores default entries without writing duplicates and removes custom entries")
+    check(t.db.destroyCheapestPos.point == "CENTER" and t.picked == 0,
+        "restoring the ignore list leaves unrelated settings and bag items alone")
 end
 
 do

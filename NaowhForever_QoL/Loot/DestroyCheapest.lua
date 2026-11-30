@@ -53,6 +53,7 @@ D.TEXT = {
     ALREADY_IGNORED = ns.L("That item is already ignored."),
     ITEM = ns.L("Item "),
     CLEAR_ASK = ns.L("Remove all custom entries from the Ignore List?"),
+    RESTORE_ASK = ns.L("Restore the default Ignore List and remove your custom entries?"),
     UNPROTECT = ns.L("Remove default protection for %s? It may be offered for destruction."),
     CONFIRM = "Click again to destroy",
     ANYWAY = "Destroy Anyway",
@@ -213,6 +214,13 @@ function D.PriceCells(e)
     return cells
 end
 
+local function CompareAge(pick, loot)
+    local left = pick.marketFresh and pick.marketAge and ns.AuctionAge(pick.marketAge)
+    local right = loot.marketFresh and loot.marketAge and ns.AuctionAge(loot.marketAge)
+    if left and right and left ~= right then return left .. " / " .. right end
+    return left or right
+end
+
 function D.CompareGaps(pick, loot)
     local offerUnit, gainUnit = D.WorthUnits(pick, loot)
     if not offerUnit then return end
@@ -236,6 +244,7 @@ function D.CompareGaps(pick, loot)
             out.ahStack = loot.market - pick.market
         end
     end
+    if out.ahEach then out.ahAge = CompareAge(pick, loot) end
     out.stacks = pickCount > 1 or lootCount > 1
     if out.stacks then out.stackLabel = lootCount == 1 and D.TEXT.COL_TOTAL or D.TEXT.COL_STACK end
     return out

@@ -1148,7 +1148,8 @@ NaowhForever_QoL/
   The Destroy and Incoming cards show the vendor price for one item and the whole stack. With
   Market Prices on, they show the auction estimate the same way, with the age of its scan. The
   row below them shows the vendor and auction profit or deficit for one item and for the two
-  stacks being compared, regardless of Rank Quantity. Quest loot the client identifies uses
+  stacks being compared, regardless of Rank Quantity. The auction comparison shows the age
+  of the scans it uses, Destroy first and Incoming second when the ages differ. Quest loot the client identifies uses
   Make Room for Quest without a price comparison. Other loot with no usable positive price
   requires the optional Destroy Anyway action, and does not show a comparison. With Rank by
   Market Value on, the auction line uses the fresh auction price or the vendor fallback, and the row is left off while
@@ -1218,6 +1219,7 @@ NaowhForever_QoL/
   default entry such as Hearthstone or Mining Pick needs confirmation and lets it be offered
   if it passes the other safety checks. Add it again to restore that default protection.
   Clear Custom removes only your custom entries and keeps your choices for the defaults.
+  Restore Defaults restores all default protections and removes custom entries after confirmation.
   The popup anchors to the
   chosen side of the loot window (Top, Right, Bottom or Left) with a gap, and moves when that
   window moves. Dragging is off until Movable is on. A dragged place is kept with the profile

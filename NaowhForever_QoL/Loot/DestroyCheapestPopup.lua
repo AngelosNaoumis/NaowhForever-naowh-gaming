@@ -381,16 +381,17 @@ local function GapWord(delta)
     return delta > 0 and TEXT.WORD_PROFIT or TEXT.WORD_DEFICIT
 end
 
-local function GapLabel(kind, eachDelta, stackDelta, stacks)
+local function GapLabel(kind, eachDelta, stackDelta, stacks, age)
     local left = GapWord(eachDelta)
     local right = stacks and GapWord(stackDelta) or left
-    if left and left == right then return kind .. " " .. left end
+    if left and left == right then kind = kind .. " " .. left end
+    if age then return TEXT.MARKET_OLD:format(kind, age) end
     return kind
 end
 
-local function FillMetric(tag, eachFs, stackFs, kind, eachDelta, stackDelta, stacks, y)
+local function FillMetric(tag, eachFs, stackFs, kind, eachDelta, stackDelta, stacks, y, age)
     PlaceRow(compare, tag, eachFs, stackFs, y, stacks, true)
-    tag:SetText(GapLabel(kind, eachDelta, stackDelta, stacks))
+    tag:SetText(GapLabel(kind, eachDelta, stackDelta, stacks, age))
     PaintTone(tag, "neutral")
     if type(eachDelta) == "number" then
         eachFs:SetText(D.SignedCoin(eachDelta))
@@ -436,7 +437,7 @@ local function FillCompare(pick, loot)
     y = y + PRICE_ROW
     if D.UseMarket() then
         FillMetric(compare.ahTag, compare.ahEach, compare.ahStack,
-            TEXT.AH_TAG, gaps.ahEach, gaps.ahStack, gaps.stacks, y)
+            TEXT.AH_TAG, gaps.ahEach, gaps.ahStack, gaps.stacks, y, gaps.ahAge)
         y = y + PRICE_ROW
     else
         compare.ahTag:Hide()
@@ -857,6 +858,15 @@ local function AskClearIgnored()
     ns.Confirm(TEXT.CLEAR_ASK, ClearIgnored)
 end
 
+local function AskRestoreIgnored()
+    local db = S.DB()
+    ns.Confirm(TEXT.RESTORE_ASK, function()
+        if S.DB() ~= db or not ignoreDimmer:IsShown() then return end
+        db.destroyCheapestIgnore = nil
+        IgnoreChanged()
+    end)
+end
+
 local function NewIgnoreRow(parent)
     local row = CreateFrame("Frame", nil, parent)
     row:SetHeight(LIST.row)
@@ -1054,7 +1064,8 @@ local function PlaceIgnore(panel)
     panel.entry:SetPoint("RIGHT", panel.add, "LEFT", -LIST.gap, 0)
     panel.entry:SetHeight(LIST.searchH)
     panel.drop:SetPoint("BOTTOM", panel, "BOTTOM", 0, LIST.dropY)
-    panel.clear:SetPoint("BOTTOM", panel, "BOTTOM", 0, LIST.buttonY)
+    panel.clear:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", LIST.side, LIST.buttonY)
+    panel.restore:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -LIST.side, LIST.buttonY)
 end
 
 local function ShowIgnoreList()
@@ -1068,6 +1079,7 @@ local function ShowIgnoreList()
     panel.drop = UI.KeepButton(panel, "drop", "Drop an item here to ignore it", LIST.dropW, LIST.buttonH, DropIgnored)
     panel.drop:SetScript("OnReceiveDrag", DropIgnored)
     panel.clear = UI.KeepButton(panel, "clear", "Clear Custom", LIST.buttonW, LIST.buttonH, AskClearIgnored)
+    panel.restore = UI.KeepButton(panel, "restore", "Restore Defaults", LIST.buttonW, LIST.buttonH, AskRestoreIgnored)
     panel.close = UI.KeepButton(panel, "close", "x", St.CLOSE_SIZE, St.CLOSE_SIZE, function() dimmer:Hide() end)
     PlaceIgnore(panel)
     panel.search:SetText("")
