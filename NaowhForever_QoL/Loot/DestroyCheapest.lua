@@ -50,6 +50,7 @@ D.TEXT = {
     DESTROY_ONLY = "Destroy",
     INCOMING = ns.L("Incoming"),
     VENDOR_TAG = ns.L("Vendor:"),
+    VENDOR_EST_TAG = ns.L("Vendor est."),
     AH_TAG = ns.L("AH est."),
     UNAVAILABLE = ns.L("unavailable"),
     COL_EACH = ns.L("Individual"),
@@ -133,6 +134,10 @@ function D.Opened()
     return D.popup and D.popup:IsShown()
 end
 
+function D.RankQty()
+    return S.Get("destroyCheapestRankQty") == "unit" and "unit" or "batch"
+end
+
 function D.EnsureMarket(e)
     if e.marketChecked or not e.itemID then return end
     e.marketChecked = true
@@ -145,6 +150,7 @@ function D.PriceCells(e)
     local cells = wipe(priceCells)
     local count = e.count
     cells.showStack = count > 1
+    cells.vendorLabel = e.vendorEstimated and D.TEXT.VENDOR_EST_TAG or D.TEXT.VENDOR_TAG
     cells.vendorEach, cells.vendorTone = D.TEXT.UNAVAILABLE, "muted"
     if e.vendor then
         cells.vendorEach = Coins(e.vendor)

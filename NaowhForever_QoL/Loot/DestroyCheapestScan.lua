@@ -46,6 +46,14 @@ local function ShowAll()
     return S.Get("destroyCheapestAll") == true
 end
 
+local function ZeroVendorOn()
+    return S.Get("destroyCheapestZeroVendor") == true
+end
+
+local function BoundGearOn()
+    return S.Get("destroyCheapestBoundGear") == true
+end
+
 local function QuestSlot(bag, slot)
     local api = C_Container.GetContainerItemQuestInfo
     if not api then return false end
@@ -92,11 +100,11 @@ local function Kept(bag, slot, info, quality, vendor, classID, subclassID, bindT
     if ns.IsBisItem and ns.IsBisItem(info.itemID) then return true end
     if QuestSlot(bag, slot) then return true end
     if BIND_QUEST and bindType == BIND_QUEST then return true end
-    if BoundGear(classID, info, bindType) then return true end
+    if BoundGear(classID, info, bindType) and not BoundGearOn() then return true end
     if ShowAll() then return false end
     if quality == nil or quality < 0 or not QualityOn(quality) then return true end
     if not vendor or vendor <= 0 then
-        if classID ~= CLASS.CONSUMABLE or not ConsumableOn() then return true end
+        if (classID ~= CLASS.CONSUMABLE or not ConsumableOn()) and not ZeroVendorOn() then return true end
     end
     return false
 end
@@ -150,7 +158,20 @@ local function ApplyMarket(e)
 end
 
 local function RankValue(e)
-    if RankMarket() and e.marketFresh and e.market then return e.market end
+    local count = D.RankQty() == "unit" and 1 or (e.count or 1)
+    if RankMarket() and e.marketFresh and type(e.marketUnit) == "number" then
+        return e.marketUnit * count
+    end
+    if type(e.vendor) == "number" then return e.vendor * count end
+    return e.value
+end
+
+local function CapValue(e)
+    local count = e.count or 1
+    if RankMarket() and e.marketFresh and type(e.marketUnit) == "number" then
+        return e.marketUnit * count
+    end
+    if type(e.vendor) == "number" then return e.vendor * count end
     return e.value
 end
 
@@ -182,17 +203,30 @@ local function ReadQuality(fromBag, fromItem)
     return quality
 end
 
-local function ItemFacts(info)
-    local name, _, itemQuality, _, _, _, _, _, _, _, vendor, infoClass, infoSub, bindType, _, setID =
-        GetItemInfo(info.itemID)
-    if name == nil and info.hyperlink then
-        name, _, itemQuality, _, _, _, _, _, _, _, vendor, infoClass, infoSub, bindType, _, setID =
-            GetItemInfo(info.hyperlink)
+local function WornVendor(vendor, bag, slot, classID)
+    if S.Get("destroyCheapestDurability") ~= true then return vendor, false end
+    if type(vendor) ~= "number" or vendor <= 0 then return vendor, false end
+    if classID ~= CLASS.WEAPON and classID ~= CLASS.ARMOR then return vendor, false end
+    local api = C_Container.GetContainerItemDurability
+    if not api then return vendor, false end
+    local current, maximum = api(bag, slot)
+    if type(current) ~= "number" or type(maximum) ~= "number"
+        or maximum <= 0 or current < 0 or current >= maximum then
+        return vendor, false
     end
-    local _, _, _, _, _, classID, subclassID = GetItemInfoInstant(info.itemID)
+    return math.floor(vendor * current / maximum), true
+end
+
+local function ItemFacts(info, bag, slot)
+    local query = info.hyperlink or info.itemID
+    local name, _, itemQuality, _, _, _, _, _, _, _, vendor, infoClass, infoSub, bindType, _, setID =
+        GetItemInfo(query)
+    local _, _, _, _, _, classID, subclassID = GetItemInfoInstant(query)
     if type(classID) ~= "number" then classID = infoClass end
     if type(subclassID) ~= "number" then subclassID = infoSub end
-    return name, ReadQuality(info.quality, itemQuality), vendor, classID, subclassID, bindType, setID
+    local estimated
+    vendor, estimated = WornVendor(vendor, bag, slot, classID)
+    return name, ReadQuality(info.quality, itemQuality), vendor, classID, subclassID, bindType, setID, estimated
 end
 
 local function Queue(itemID)
@@ -228,7 +262,7 @@ function D.FlushLoads()
 end
 
 local function Offerable(bag, slot, info)
-    local name, quality, vendor, classID, subclassID, bindType, setID = ItemFacts(info)
+    local name, quality, vendor, classID, subclassID, bindType, setID, estimated = ItemFacts(info, bag, slot)
     local showAll = ShowAll()
     if name == nil or (quality == nil and not showAll) then return nil end
     if vendor == nil then
@@ -236,13 +270,13 @@ local function Offerable(bag, slot, info)
         vendor = 0
     end
     if Kept(bag, slot, info, quality, vendor, classID, subclassID, bindType, setID) then return false end
-    return true, name, quality, vendor
+    return true, name, quality, vendor, classID, estimated
 end
 
 local function ScanSlot(bag, slot)
     local info = GetContainerItemInfo(bag, slot)
     if not (info and info.itemID) or info.isLocked then return end
-    local offer, name, quality, vendor = Offerable(bag, slot, info)
+    local offer, name, quality, vendor, _, estimated = Offerable(bag, slot, info)
     if offer == nil then return Queue(info.itemID) end
     if not offer then return end
     local e = Take()
@@ -251,9 +285,10 @@ local function ScanSlot(bag, slot)
     e.link, e.icon, e.name = info.hyperlink, info.iconFileID, name
     e.count, e.quality, e.value = count, quality, vendor * count
     e.vendor = vendor
+    e.vendorEstimated = estimated == true
     ApplyMarket(e)
     e.rank = RankValue(e)
-    if OverCap(e.rank, maxValue) then
+    if OverCap(CapValue(e), maxValue) then
         D.used = D.used - 1
         return
     end
@@ -324,7 +359,7 @@ function D.ReadLoot()
     D.lootIndex = 1
     if not D.LootShown() then return end
     for i = 1, GetNumLootItems() or 0 do
-        if LootSlotHasItem(i) and GetLootSlotType(i) == LOOT_SLOT_ITEM then
+        if LootSlotHasItem(i) and GetLootSlotType(i) == Enum.LootSlotType.Item then
             local texture, name, qty, currencyID, quality, _, isQuest, questID, _, isCoin = GetLootSlotInfo(i)
             if texture and not isCoin and not currencyID then
                 local link = GetLootSlotLink(i)
@@ -376,6 +411,10 @@ end
 
 function D.WorthIt(pick, loot)
     if not loot then return true end
+    if not RankMarket() and pick.vendor == 0 and D.UseMarket() then
+        D.EnsureMarket(pick)
+        if pick.marketUnit and pick.marketUnit > 0 then return false end
+    end
     local offer, gain = D.WorthValues(pick, loot)
     return not offer or gain >= offer
 end
