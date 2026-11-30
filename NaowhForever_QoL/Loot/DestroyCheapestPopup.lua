@@ -25,6 +25,7 @@ local GOOD, BAD = St.HAVE_RGB, St.RED_RGB
 local PASS_ICON = "Interface\\Buttons\\UI-GroupLoot-Pass-Up"
 local PASS_GLOW = "Interface\\Buttons\\UI-GroupLoot-Pass-Highlight"
 local HOME_Y, OVER_LOOT = 140, 20
+local MAX_ITEM_ID = 2147483647
 local ANCHOR = {
     top = { "BOTTOMLEFT", "TOPLEFT", 0, 1 },
     bottom = { "TOPLEFT", "BOTTOMLEFT", 0, -1 },
@@ -33,11 +34,18 @@ local ANCHOR = {
 }
 local LIST = {
     w = 440, h = 480, row = 30, icon = 24, inset = 2, remove = 22, gap = 8,
-    text = 12, head = 14, side = 16, top = 72, right = 36, bottom = 52,
-    searchY = 40, searchH = 24, buttonW = 110, buttonH = 24, buttonY = 16,
+    text = 12, head = 14, side = 16, top = 104, right = 36, bottom = 52,
+    searchY = 40, searchH = 24, addY = 72, addW = 80, buttonW = 110, buttonH = 24, buttonY = 16,
 }
 
 local popup, destroyCard, lootCard, note, compare, action, anywayBtn, ignorePanel, placing
+
+local function RefreshOffers()
+    wipe(D.waitingInfo)
+    D.ReadLoot()
+    D.Scan()
+    D.FlushLoads()
+end
 
 local function SavedPos()
     local pos = S.Get("destroyCheapestPos")
@@ -86,7 +94,17 @@ local function Settle(lootEnded)
     local lootOpen = not lootEnded and D.LootShown()
     if D.pending or lootOpen or D.TransferShown() then
         if not lootOpen and not SavedPos() and not D.dragging then Place(true) end
-        if lootOpen and not D.pending then D.ReadLoot() end
+        if not D.pending then
+            if lootOpen then
+                if S.Get("destroyCheapestAll") then RefreshOffers()
+                else
+                    D.ReadLoot()
+                    D.FlushLoads()
+                end
+            elseif S.Get("destroyCheapestAll") then
+                D.Scan()
+            end
+        end
         D.Paint()
         return
     end
@@ -133,6 +151,7 @@ local function StepLoot(delta)
     if D.lootIndex < 1 then D.lootIndex = #D.loots end
     if D.lootIndex > #D.loots then D.lootIndex = 1 end
     D.armed = false
+    if S.Get("destroyCheapestAll") then return D.Refresh() end
     D.Paint()
 end
 
@@ -347,6 +366,7 @@ end
 
 local function ButtonLabel(loot, pick)
     if D.armed and not D.armedForced then return ConfirmLabel(pick) end
+    if loot and loot.quest then return TEXT.QUEST_ROOM end
     if loot then return TEXT.DESTROY_LOOT end
     return TEXT.DESTROY_ONLY
 end
@@ -503,8 +523,9 @@ function D.Paint()
     elseif not pick then
         noteText = TEXT.NONE
     else
-        if loot and not D.WorthIt(pick, loot) then
-            noteText = TEXT.NOT_WORTH
+        local worth, noLootValue = D.WorthIt(pick, loot)
+        if not worth then
+            noteText = noLootValue and TEXT.NO_LOOT_VALUE or TEXT.NOT_WORTH
             if S.Get("destroyCheapestAnyway") then
                 showAnyway = true
                 ns.SetButtonText(anywayBtn, D.armed and D.armedForced and ConfirmLabel(pick) or TEXT.ANYWAY)
@@ -653,9 +674,7 @@ function D.Refresh()
         return
     end
     D.Listen(true)
-    D.Scan()
-    D.ReadLoot()
-    D.FlushLoads()
+    RefreshOffers()
     D.Paint()
 end
 
@@ -672,9 +691,7 @@ local function Show()
     D.Listen(true)
     if not was then Place() end
     popup:Show()
-    D.Scan()
-    D.ReadLoot()
-    D.FlushLoads()
+    RefreshOffers()
     D.Paint()
 end
 
@@ -690,6 +707,7 @@ function D.Listen(open)
         D.watch:RegisterEvent("GET_ITEM_INFO_RECEIVED")
         D.watch:RegisterEvent("LOOT_OPENED")
         D.watch:RegisterEvent("LOOT_CLOSED")
+        D.watch:RegisterEvent("LOOT_SLOT_CHANGED")
         D.watch:RegisterEvent("LOOT_SLOT_CLEARED")
     end
     if D.held then D.watch:RegisterEvent("PLAYER_REGEN_ENABLED") end
@@ -721,7 +739,9 @@ local function OnEvent(_, event, a, b)
     end
     if event == "LOOT_CLOSED" then return Settle(not D.LootShown()) end
     if D.pending or not D.Opened() then return end
+    if S.Get("destroyCheapestAll") then return D.Refresh() end
     D.ReadLoot()
+    D.FlushLoads()
     D.Paint()
 end
 
@@ -776,6 +796,7 @@ boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", Apply)
 
 local function Newer(a, b)
+    if a.builtIn ~= b.builtIn then return not a.builtIn end
     if a.when ~= b.when then return a.when > b.when end
     return a.id < b.id
 end
@@ -784,17 +805,22 @@ local function SortedIgnored()
     local db = S.DB()
     local list = db and db.destroyCheapestIgnore
     local out = {}
-    if type(list) ~= "table" then return out end
-    for id, when in pairs(list) do
-        if type(id) == "number" then
-            out[#out + 1] = { id = id, when = type(when) == "number" and when or 0 }
+    if type(list) == "table" then
+        for id, when in pairs(list) do
+            if type(id) == "number" and not D.PROTECTED_TOOLS[id] then
+                out[#out + 1] = { id = id, when = type(when) == "number" and when or 0 }
+            end
         end
+    end
+    for id in pairs(D.PROTECTED_TOOLS) do
+        out[#out + 1] = { id = id, when = 0, builtIn = true }
     end
     table.sort(out, Newer)
     return out
 end
 
 local function RemoveIgnored(itemID)
+    if D.PROTECTED_TOOLS[itemID] then return end
     local db = S.DB()
     local list = db and db.destroyCheapestIgnore
     if list then list[itemID] = nil end
@@ -840,6 +866,7 @@ end
 
 local function FillIgnoreRow(row, entry, name, quality)
     row.id = entry.id
+    row.remove:SetShown(not entry.builtIn)
     local icon = C_Item.GetItemIconByID and C_Item.GetItemIconByID(entry.id)
     row.icon:SetTexture(icon)
     if name then
@@ -854,7 +881,7 @@ local function FillIgnoreRow(row, entry, name, quality)
     if items and items.OnLoaded then
         local id = entry.id
         items.OnLoaded({ id }, function()
-            if ignorePanel and ignorePanel:IsShown() then D.FillIgnore() end
+            if ignorePanel and ignorePanel:IsShown() and GetItemInfo(id) then D.FillIgnore() end
         end)
     end
 end
@@ -870,8 +897,7 @@ function D.FillIgnore()
     for i = 1, #items do
         local entry = items[i]
         local name, _, quality = GetItemInfo(entry.id)
-        local hay = name and name:lower() or tostring(entry.id)
-        if filter == "" or hay:find(filter, 1, true) then
+        if filter == "" or tostring(entry.id):find(filter, 1, true) or (name and name:lower():find(filter, 1, true)) then
             local row = UI.Keep(content, "row", NewIgnoreRow)
             row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
             row:SetPoint("RIGHT", content, "RIGHT", 0, 0)
@@ -885,7 +911,7 @@ function D.FillIgnore()
         empty:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
         empty:SetWidth(LIST.w - LIST.top)
         empty:SetJustifyH("LEFT")
-        empty:SetText(#items == 0 and TEXT.LIST_EMPTY or TEXT.LIST_NONE)
+        empty:SetText(TEXT.LIST_NONE)
         y = y - LIST.row * 2
     end
     content:SetHeight(math.max(1, -y))
@@ -908,6 +934,32 @@ local function NewIgnoreSearch(parent)
     return ns.NewSearchBox(parent, "Search", SearchChanged)
 end
 
+local function IgnoreItemID(text)
+    text = strtrim(text)
+    local id = tonumber(text:match("^(%d+)$") or text:match("|Hitem:(%d+)[:|]")
+        or text:match("^item:(%d+)$") or text:match("^item:(%d+):"))
+    if id and id > 0 and id <= MAX_ITEM_ID then return id end
+end
+
+local function AddIgnored()
+    local box = ignorePanel.entry
+    local itemID = IgnoreItemID(box:GetText() or "")
+    if not itemID or (C_Item.DoesItemExistByID and not C_Item.DoesItemExistByID(itemID)) then
+        return ns.Print(TEXT.INVALID_ITEM)
+    end
+    if not D.IgnoreAdd(itemID) then return ns.Print(TEXT.ALREADY_IGNORED) end
+    box:SetText("")
+    box:ClearFocus()
+    D.FillIgnore()
+    if D.Opened() and not D.pending then D.Refresh() end
+end
+
+local function NewIgnoreEntry(parent)
+    local box = ns.NewSearchBox(parent, "Item ID or link")
+    box:SetScript("OnEnterPressed", AddIgnored)
+    return box
+end
+
 local function PlaceIgnore(panel)
     panel.head:SetPoint("TOP", 0, -LIST.side)
     panel.close:SetPoint("TOPRIGHT", -St.CLOSE_IN, -St.CLOSE_IN)
@@ -916,6 +968,10 @@ local function PlaceIgnore(panel)
     panel.search:SetPoint("TOPLEFT", panel, "TOPLEFT", LIST.side, -LIST.searchY)
     panel.search:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -LIST.side, -LIST.searchY)
     panel.search:SetHeight(LIST.searchH)
+    panel.add:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -LIST.side, -LIST.addY)
+    panel.entry:SetPoint("TOPLEFT", panel, "TOPLEFT", LIST.side, -LIST.addY)
+    panel.entry:SetPoint("RIGHT", panel.add, "LEFT", -LIST.gap, 0)
+    panel.entry:SetHeight(LIST.searchH)
     panel.clear:SetPoint("BOTTOM", panel, "BOTTOM", 0, LIST.buttonY)
 end
 
@@ -925,10 +981,13 @@ local function ShowIgnoreList()
     panel.head = UI.KeepFont(panel, "head", LIST.head, "OUTLINE")
     panel.scroll = UI.Keep(panel, "scroll", NewIgnoreScroll)
     panel.search = UI.Keep(panel, "search", NewIgnoreSearch)
+    panel.entry = UI.Keep(panel, "entry", NewIgnoreEntry)
+    panel.add = UI.KeepButton(panel, "add", "Add", LIST.addW, LIST.buttonH, AddIgnored)
     panel.clear = UI.KeepButton(panel, "clear", "Clear All", LIST.buttonW, LIST.buttonH, AskClearIgnored)
     panel.close = UI.KeepButton(panel, "close", "x", St.CLOSE_SIZE, St.CLOSE_SIZE, function() dimmer:Hide() end)
     PlaceIgnore(panel)
     panel.search:SetText("")
+    panel.entry:SetText("")
     D.FillIgnore()
     dimmer:Show()
 end

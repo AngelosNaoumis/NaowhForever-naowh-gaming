@@ -49,7 +49,7 @@ local function Fixture()
     local env = setmetatable({}, { __index = _G })
     env._G = env
     local t = { env = env, settings = {}, deleted = 0, picked = 0, printed = {}, auction = {},
-        linkVendor = {}, missingLinks = {} }
+        linkVendor = {}, missingLinks = {}, itemFamilies = {}, buttons = {} }
     local defaults = {
         enabled = true, destroyCheapest = true,
         destroyCheapestPoor = true, destroyCheapestCommon = true, destroyCheapestUncommon = true,
@@ -101,7 +101,8 @@ local function Fixture()
         GetFrameLevel = function() return 1 end,
         GetHeight = function() return 1 end,
         GetWidth = function() return 1 end,
-        GetText = function() return "" end,
+        SetText = function(self, text) self._text = text end,
+        GetText = function(self) return rawget(self, "_text") or "" end,
         IsMouseOver = function() return false end,
         GetParent = function(self) return self._parent end,
     }
@@ -151,9 +152,21 @@ local function Fixture()
     env.ITEM_QUALITY_COLORS = {}
     for q = 0, 7 do env.ITEM_QUALITY_COLORS[q] = { r = 1, g = 1, b = 1 } end
     env.Enum = {
+        BagIndex = { ReagentBag = 5 },
         ItemWeaponSubclass = { Fishingpole = 20 },
         ItemBind = { OnAcquire = BIND_ON_ACQUIRE, Quest = BIND_QUEST },
         LootSlotType = { Item = 1 },
+    }
+    env.bit = {
+        band = function(a, b)
+            local result, place = 0, 1
+            while a > 0 and b > 0 do
+                local x, y = a % 2, b % 2
+                if x == 1 and y == 1 then result = result + place end
+                a, b, place = (a - x) / 2, (b - y) / 2, place * 2
+            end
+            return result
+        end,
     }
 
     local function Slot(bag, slot)
@@ -199,6 +212,8 @@ local function Fixture()
     end
     env.C_Item = {
         GetItemInfo = Info,
+        GetItemFamily = function(id) return t.itemFamilies[id] or 0 end,
+        DoesItemExistByID = function(id) return ITEMS[id] ~= nil end,
         GetItemInfoInstant = function(query)
             local id = query
             if type(query) == "string" then id = tonumber(query:match("item:(%d+)")) end
@@ -229,7 +244,7 @@ local function Fixture()
     env.GetLootSlotInfo = function(i)
         local l = t.loot[i]
         if not l then return nil end
-        return l.id, ITEMS[l.id][1], l.count or 1, nil, ITEMS[l.id][2], false, false, nil, false, false
+        return l.id, ITEMS[l.id][1], l.count or 1, nil, ITEMS[l.id][2], l.locked, l.quest, nil, false, false
     end
 
     local ns = {}
@@ -249,16 +264,35 @@ local function Fixture()
     ns.GamepadStandDown = function() return false end
     ns.OnApply = noop
     ns.Font = widget
-    ns.Button = function(_, _, _, _, onClick)
+    ns.Button = function(_, label, _, _, onClick)
         local b = widget()
         b.click = onClick
+        t.buttons[label] = b
         return b
     end
     ns.Solid = widget
     ns.Border = noop
     ns.PrimaryButton = noop
     ns.SetButtonText = function(button, text) button.text = text end
-    ns.UI = { CenterPosition = function() return nil end }
+    ns.NewSearchBox = widget
+    ns.MakeModal = function()
+        t.ignorePanel = widget()
+        t.ignorePanel:Show()
+        return widget(), t.ignorePanel
+    end
+    ns.Confirm = function(_, accept) accept() end
+    ns.UI = {
+        CenterPosition = function() return nil end,
+        KeepFont = widget,
+        KeepButton = function(p, _, ...) return ns.Button(p, ...) end,
+        SlimScroll = widget,
+        BeginReusableRows = function(p) p._rows = {} end,
+        Keep = function(p, key, make)
+            local w = make(p)
+            if key == "row" then p._rows[#p._rows + 1] = w end
+            return w
+        end,
+    }
     ns.Shared = {
         Parts = {
             Coins = function(c) return tostring(c) .. "c" end,
@@ -270,6 +304,10 @@ local function Fixture()
             CLOSE_IN = 4, CLOSE_SIZE = 16,
             ICON_CROP = 0.07, ICON_CROP_HIGH = 0.93 },
         Items = { OnLoaded = function(_, fn) fn() end },
+        Settings = {
+            Page = function() return { Card = function(_, card) t.card = card end } end,
+            Group = function() return {} end,
+        },
     }
 
     for _, path in ipairs(FILES) do
@@ -616,8 +654,8 @@ do
     t.Close()
     t.Open({ 21 })
     pick, loot = t.D.picks[1], t.D.loots[1]
-    check(t.D.WorthIt(pick, loot) and t.D.CompareGaps(pick, loot) == nil,
-        "loot with no vendor price has no comparison")
+    check(not t.D.WorthIt(pick, loot) and t.D.CompareGaps(pick, loot) == nil,
+        "loot with no vendor price has no comparison and cannot take the normal path")
 end
 
 -- Ranking by market value, the auction line compares what the warning compares.
@@ -635,6 +673,115 @@ do
     check(not t.D.WorthIt(pick, loot) and t.D.GapTone(gaps.ahStack) == "bad",
         "the comparison shows a deficit when the loot is not worth it")
     check(gaps.vendorStack == 2000 - 50, "the vendor line stays on vendor prices")
+    t.settings.destroyCheapestRankQty = "unit"
+    gaps = t.D.CompareGaps(pick, loot)
+    check(gaps.ahEach == 1500 and gaps.ahStack == -500,
+        "Individual ranking shows +15s per unit but -5s total for the actual stacks")
+    check(t.D.WorthIt(pick, loot), "the normal decision still uses the chosen market ranking quantity")
+end
+
+-- Unknown or zero incoming prices cannot arm the normal button.
+for _, id in ipairs({ 21, 50 }) do
+    local t = Fixture()
+    t.Fill({ { 10, 5 } })
+    t.missingLinks["item:50"] = id == 50
+    t.Open({ id })
+    t.D.OnDestroy()
+    t.D.OnDestroy()
+    check(not t.D.armed and t.picked == 0, "the normal action cannot destroy for loot without a positive price")
+    check(not t.buttons["Destroy & Loot"]:IsShown(), "the normal button is hidden with no usable price")
+    t.D.OnAnyway()
+    t.D.OnAnyway()
+    check(t.picked == 0, "the override is unavailable while disabled")
+    t.S.Set("destroyCheapestAnyway", true)
+    check(t.buttons["Destroy Anyway"]:IsShown(), "the enabled override is shown with no usable price")
+    t.D.OnAnyway()
+    check(t.D.armed and t.deleted == 0, "the override still needs confirmation")
+    t.D.OnAnyway()
+    check(t.deleted == 1, "two explicit override clicks can destroy the stack")
+end
+
+do
+    local t = Fixture()
+    t.Fill({ { 10, 5 } })
+    t.Open({ 21 })
+    t.auction[21] = { 100, 1000 }
+    t.S.Set("destroyCheapestMarketRank", true)
+    check(t.D.WorthIt(t.D.picks[1], t.D.loots[1]), "a usable AH price can cover zero vendor value")
+    t.loot[1].quest = true
+    t.auction[21] = nil
+    t.Event("LOOT_SLOT_CHANGED")
+    local action = t.buttons["Destroy & Loot"]
+    check(action:IsShown() and action.text == "Make Room for Quest",
+        "only client-marked quest loot gets the quest action at zero value")
+    action.click()
+    check(t.D.armed and t.deleted == 0, "quest loot still needs a second click")
+    action.click()
+    check(t.deleted == 1, "the quest action is allowed even without a price")
+end
+
+-- All Items must not offer a specialty slot the selected loot cannot use.
+do
+    local t = Fixture()
+    t.settings.destroyCheapestAll = true
+    t.Fill({ { 12 } })
+    t.bags[1], t.family[1] = { n = 1, { id = 10, count = 5 } }, 32
+    t.bags[2], t.family[2] = { n = 1, { id = 11, count = 1 } }, 64
+    t.itemFamilies[50] = 36
+    t.Open({ 12, 50 })
+    check(t.Offered(10) == nil and t.Offered(11) == nil and t.Offered(12) ~= nil,
+        "ordinary loot can only use plain bags")
+    t.D.lootIndex = 2
+    t.D.Refresh()
+    local compatible = t.Offered(10)
+    check(compatible ~= nil and t.Offered(11) == nil, "a matching bit allows only the compatible specialty bag")
+    t.D.index = 1
+    t.D.OnDestroy()
+    check(t.D.armed and t.D.picks[1] == compatible, "the compatible offer can arm")
+    t.loot[2] = { id = 12, count = 1 }
+    t.D.OnDestroy()
+    check(not t.D.armed and t.picked == 0 and t.Offered(10) == nil,
+        "a live slot replacement cannot consume the armed specialty offer")
+    t.loot[2] = { id = 50, count = 1 }
+    t.Event("LOOT_SLOT_CHANGED")
+    check(t.Offered(10) ~= nil, "a compatible replacement is offered after the loot event")
+    t.D.index = 1
+    t.D.OnDestroy()
+    t.D.OnDestroy()
+    check(t.deleted == 1 and t.bags[1][1] == nil, "two clicks can clear a truly usable specialty slot")
+end
+
+-- The Ignore List shows protected tools without writing them to saved settings.
+do
+    local t = Fixture()
+    local rows = t.card.rows
+    rows[#rows].button()
+    local panel = t.ignorePanel
+    local function Row(id)
+        for _, row in ipairs(panel.scroll.content._rows) do
+            if row.id == id then return row end
+        end
+    end
+    check(Row(HEARTHSTONE) and Row(MINING_PICK) and not Row(HEARTHSTONE).remove:IsShown(),
+        "Hearthstone and Mining Pick are visible and read-only")
+    check(t.db.destroyCheapestIgnore == nil, "opening the list does not seed saved settings")
+    panel.entry:SetText("|cffffffff|Hitem:10:0:0|h[Linen Cloth]|h|r")
+    panel.entry:GetScript("OnEnterPressed")(panel.entry)
+    check(t.D.Ignored(10) and Row(10).remove:IsShown(), "Enter adds an item link to the removable list")
+    panel.entry:SetText(" 11 ")
+    panel.add.click()
+    check(t.D.Ignored(11) and Row(11), "Add accepts an item ID")
+    panel.entry:SetText("0")
+    panel.add.click()
+    check(t.printed[#t.printed] == t.D.TEXT.INVALID_ITEM, "invalid IDs are rejected")
+    panel.entry:SetText(tostring(HEARTHSTONE))
+    panel.add.click()
+    check(t.db.destroyCheapestIgnore[HEARTHSTONE] == nil, "adding a tool does not duplicate it")
+    Row(10).remove.click()
+    check(not t.D.Ignored(10) and Row(10) == nil, "a manual entry can be removed")
+    panel.clear.click()
+    check(next(t.db.destroyCheapestIgnore) == nil and Row(HEARTHSTONE) and Row(MINING_PICK),
+        "Clear All removes only the saved items")
 end
 
 print(("test-destroy-cheapest: %d checks passed"):format(checks))

@@ -24,12 +24,6 @@ local QUALITY_KEY = {
     [4] = "destroyCheapestEpic", [5] = "destroyCheapestLegendary",
     [6] = "destroyCheapestArtifact", [7] = "destroyCheapestHeirloom",
 }
-local TOOLS = {
-    [6948] = true, [5060] = true, [2901] = true, [7005] = true, [6256] = true, [5956] = true, [6219] = true,
-    [10498] = true, [9149] = true, [6217] = true, [6218] = true, [6338] = true, [6339] = true,
-    [11128] = true, [11130] = true, [11144] = true, [11145] = true, [16206] = true, [16207] = true,
-}
-
 local maxValue = 0
 
 local function QualityOn(quality)
@@ -95,7 +89,7 @@ local function Kept(bag, slot, info, quality, vendor, classID, subclassID, bindT
     if KEEP_CLASS[classID] then return true end
     if setID and setID > 0 then return true end
     if classID == CLASS.WEAPON and subclassID == FISHING then return true end
-    if TOOLS[info.itemID] or ns.IsLibraryBook(info.itemID) then return true end
+    if ns.IsLibraryBook(info.itemID) then return true end
     if InSet(bag, slot, info.itemID) then return true end
     if ns.IsBisItem and ns.IsBisItem(info.itemID) then return true end
     if QuestSlot(bag, slot) then return true end
@@ -157,26 +151,25 @@ local function ApplyMarket(e)
     if RankMarket() then D.EnsureMarket(e) end
 end
 
-local function RankValue(e)
-    local count = D.RankQty() == "unit" and 1 or (e.count or 1)
+local function UnitValue(e)
     if RankMarket() and e.marketFresh and type(e.marketUnit) == "number" then
-        return e.marketUnit * count
+        return e.marketUnit
     end
-    if type(e.vendor) == "number" then return e.vendor * count end
-    return e.value
+    return e.vendor
+end
+
+local function RankValue(e)
+    local unit = UnitValue(e)
+    if D.RankQty() == "unit" then return unit end
+    return unit * e.count
 end
 
 local function CapValue(e)
-    local count = e.count or 1
-    if RankMarket() and e.marketFresh and type(e.marketUnit) == "number" then
-        return e.marketUnit * count
-    end
-    if type(e.vendor) == "number" then return e.vendor * count end
-    return e.value
+    return UnitValue(e) * e.count
 end
 
 local function Cheaper(a, b)
-    local ar, br = a.rank or a.value, b.rank or b.value
+    local ar, br = a.rank, b.rank
     if ar ~= br then return ar < br end
     if a.itemID ~= b.itemID then return a.itemID < b.itemID end
     if a.bag ~= b.bag then return a.bag < b.bag end
@@ -306,13 +299,12 @@ function D.Scan()
     if current then keepBag, keepSlot, keepID = current.bag, current.slot, current.itemID end
     for i = #D.picks, 1, -1 do D.picks[i] = nil end
     D.used = 0
-    wipe(D.waitingInfo)
     ReadSets()
     local last = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS
-    local everyBag = ShowAll()
+    local loot = ShowAll() and D.loots[D.lootIndex]
     maxValue = MaxValue()
     for bag = BACKPACK_CONTAINER, last do
-        if everyBag or D.IsPlain(bag) then
+        if D.IsPlain(bag) or D.SpecialtyFits(bag, loot) then
             for slot = 1, GetContainerNumSlots(bag) or 0 do ScanSlot(bag, slot) end
         end
     end
@@ -360,7 +352,7 @@ function D.ReadLoot()
     if not D.LootShown() then return end
     for i = 1, GetNumLootItems() or 0 do
         if LootSlotHasItem(i) and GetLootSlotType(i) == Enum.LootSlotType.Item then
-            local texture, name, qty, currencyID, quality, _, isQuest, questID, _, isCoin = GetLootSlotInfo(i)
+            local texture, name, qty, currencyID, quality, locked, isQuest, questID, _, isCoin = GetLootSlotInfo(i)
             if texture and not isCoin and not currencyID then
                 local link = GetLootSlotLink(i)
                 local vendor = link and select(SELL, GetItemInfo(link))
@@ -370,8 +362,8 @@ function D.ReadLoot()
                 e.itemID = link and GetItemInfoInstant(link) or nil
                 e.count, e.quality = qty or 1, quality
                 e.quest = (isQuest or questID) and true or false
+                e.locked = locked
                 e.vendor = vendor
-                e.value = vendor and vendor > 0 and vendor * e.count or nil
                 ApplyMarket(e)
                 D.loots[#D.loots + 1] = e
                 if e.slot == keepSlot then D.lootIndex = #D.loots end
@@ -385,7 +377,13 @@ function D.Matches(pick)
     local info = GetContainerItemInfo(pick.bag, pick.slot)
     if not (info and info.itemID == pick.itemID) or info.isLocked then return false end
     if info.hyperlink ~= pick.link or (info.stackCount or 1) ~= pick.count then return false end
-    if not ShowAll() and not D.IsPlain(pick.bag) then return false end
+    if not D.IsPlain(pick.bag) then
+        local loot = D.loots[D.lootIndex]
+        if not ShowAll() or not D.SpecialtyFits(pick.bag, loot) or not D.SlotOpen(loot.slot)
+            or GetLootSlotLink(loot.slot) ~= loot.link then
+            return false
+        end
+    end
     local offer, _, _, vendor = Offerable(pick.bag, pick.slot, info)
     if not offer or vendor * pick.count ~= pick.value then return false end
     local worth = pick.value
@@ -396,25 +394,21 @@ function D.Matches(pick)
     return not OverCap(worth, MaxValue())
 end
 
-function D.WorthValues(pick, loot)
+function D.WorthUnits(pick, loot)
     if loot.quest then return end
-    if not RankMarket() then
-        if not loot.vendor or loot.vendor <= 0 then return end
-        return pick.value, loot.vendor * loot.count
-    end
-    local offer = RankValue(pick) or 0
-    if offer <= 0 then return end
-    local gain = RankValue(loot)
+    local gain = UnitValue(loot)
     if not gain or gain <= 0 then return end
-    return offer, gain
+    return UnitValue(pick), gain
 end
 
 function D.WorthIt(pick, loot)
-    if not loot then return true end
+    if not loot or loot.quest then return true end
+    local offerUnit, gainUnit = D.WorthUnits(pick, loot)
+    if not gainUnit then return false, true end
     if not RankMarket() and pick.vendor == 0 and D.UseMarket() then
         D.EnsureMarket(pick)
         if pick.marketUnit and pick.marketUnit > 0 then return false end
     end
-    local offer, gain = D.WorthValues(pick, loot)
-    return not offer or gain >= offer
+    if RankMarket() and D.RankQty() == "unit" then return gainUnit >= offerUnit end
+    return gainUnit * loot.count >= offerUnit * pick.count
 end

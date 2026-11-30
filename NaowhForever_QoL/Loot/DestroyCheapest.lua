@@ -10,6 +10,7 @@ local D = {}
 ns.DestroyCheapest = D
 
 local PLAIN = ns.QoLConstants.PLAIN_BAG
+local REAGENT_BAG_INDEX = Enum.BagIndex and Enum.BagIndex.ReagentBag
 local TRANSFER_FRAMES = {
     "BankFrame", "EUI_BankFrame", "MailFrame", "TradeFrame",
     "MerchantFrame", "GuildBankFrame", "QuestFrame",
@@ -18,6 +19,11 @@ D.TRANSFER_FRAMES = TRANSFER_FRAMES
 
 D.STALE_DAYS = 7
 D.STALE_RANGE = { 1, 30, 1 }
+D.PROTECTED_TOOLS = {
+    [6948] = true, [5060] = true, [2901] = true, [7005] = true, [6256] = true, [5956] = true, [6219] = true,
+    [10498] = true, [9149] = true, [6217] = true, [6218] = true, [6338] = true, [6339] = true,
+    [11128] = true, [11130] = true, [11144] = true, [11145] = true, [16206] = true, [16207] = true,
+}
 D.TEXT = {
     BLANK_DESTROY = ns.L("Nothing safe to destroy"),
     DESTROY = ns.L("Destroy"),
@@ -25,6 +31,8 @@ D.TEXT = {
     DIALOG = ns.L("Confirm the delete in the game window. Cancel puts it back."),
     STUCK = ns.L("That item is still on your cursor. Click its bag slot to put it back."),
     NOT_WORTH = ns.L("Not worth it: this loot is worth less than the item that would be destroyed."),
+    NO_LOOT_VALUE = ns.L("This loot has no known positive value."),
+    QUEST_ROOM = ns.L("Make Room for Quest"),
     NONE = ns.L("Nothing here is safe to destroy. Quest items, books, recipes, tools, set pieces and turned-off qualities stay."),
     HOLDING = ns.L("put down what you are holding first."),
     MOVED = ns.L("that item changed in your bags. The list has been refreshed."),
@@ -40,8 +48,9 @@ D.TEXT = {
     MARKET_OLD = ns.L("%s (%s)"),
     COUNT = ns.L("%d/%d"),
     LIST_HEAD = ns.L("Ignored Items (%d)"),
-    LIST_EMPTY = ns.L("Nothing ignored yet. Ignore Item on the popup adds the one you are looking at."),
     LIST_NONE = ns.L("No ignored item matches your search."),
+    INVALID_ITEM = ns.L("Enter a valid item ID or item link."),
+    ALREADY_IGNORED = ns.L("That item is already ignored."),
     ITEM = ns.L("Item "),
     CLEAR_ASK = "Offer every item you ignored again?",
     CONFIRM = "Click again to destroy",
@@ -76,8 +85,18 @@ function D.On()
 end
 
 function D.IsPlain(bag)
+    if bag == REAGENT_BAG_INDEX then return false end
     local _, family = GetContainerNumFreeSlots(bag)
     return family == nil or family == PLAIN
+end
+
+function D.SpecialtyFits(bag, loot)
+    if bag == REAGENT_BAG_INDEX or not (loot and loot.itemID and not loot.locked and C_Item.GetItemFamily) then
+        return false
+    end
+    local _, bagFamily = GetContainerNumFreeSlots(bag)
+    local itemFamily = C_Item.GetItemFamily(loot.itemID)
+    return bagFamily ~= nil and itemFamily ~= nil and bit.band(bagFamily, itemFamily) ~= 0
 end
 
 function D.PlainFree()
@@ -115,12 +134,14 @@ function D.CursorHolds(itemID)
 end
 
 function D.Ignored(itemID)
+    if D.PROTECTED_TOOLS[itemID] then return true end
     local db = S.DB()
     local own = db and db.destroyCheapestIgnore
     return own and own[itemID] ~= nil or false
 end
 
 function D.IgnoreAdd(itemID)
+    if D.Ignored(itemID) then return false end
     local db = S.DB()
     local list = db.destroyCheapestIgnore
     if type(list) ~= "table" then
@@ -128,6 +149,7 @@ function D.IgnoreAdd(itemID)
         db.destroyCheapestIgnore = list
     end
     list[itemID] = time()
+    return true
 end
 
 function D.Opened()
@@ -170,8 +192,8 @@ function D.PriceCells(e)
 end
 
 function D.CompareGaps(pick, loot)
-    local offer, gain = D.WorthValues(pick, loot)
-    if not offer then return end
+    local offerUnit, gainUnit = D.WorthUnits(pick, loot)
+    if not offerUnit then return end
     local rank = S.Get("destroyCheapestMarketRank") == true
     local market = D.UseMarket()
     if rank and not market then return end
@@ -182,8 +204,8 @@ function D.CompareGaps(pick, loot)
         out.vendorStack = loot.vendor * lootCount - pick.vendor * pickCount
     end
     if rank then
-        out.ahEach = gain / lootCount - offer / pickCount
-        out.ahStack = gain - offer
+        out.ahEach = gainUnit - offerUnit
+        out.ahStack = gainUnit * lootCount - offerUnit * pickCount
     elseif market then
         D.EnsureMarket(pick)
         D.EnsureMarket(loot)

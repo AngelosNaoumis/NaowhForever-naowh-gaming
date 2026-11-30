@@ -1148,15 +1148,16 @@ NaowhForever_QoL/
   The Destroy and Incoming cards show the vendor price for one item and the whole stack. With
   Market Prices on, they show the auction estimate the same way, with the age of its scan. The
   row below them shows the vendor and auction profit or deficit for one item and for the two
-  stacks being compared. The row is left off when the not-worth check takes the loot without
-  comparing prices: quest loot, loot with no vendor price, or with Rank by Market Value on, a
-  side with neither a fresh auction price nor a vendor price. With Rank by Market Value on, its auction line compares what the ranking
-  compares, the fresh auction price or else the vendor price, and the row is left off while
+  stacks being compared, regardless of Rank Quantity. Quest loot the client identifies uses
+  Make Room for Quest without a price comparison. Other loot with no usable positive price
+  requires the optional Destroy Anyway action, and does not show a comparison. With Rank by
+  Market Value on, the auction line uses the fresh auction price or the vendor fallback, and the row is left off while
   Market Prices is off. An item name is held to two lines,
   which fit beside its icon, so the prices start at the same height on every card. The popup is
   kept on screen.
   Destroy Anyway, off until turned on, adds a smaller button
-  next to the not-worth warning. It still takes a click, and the same second click and delete
+  when the incoming loot is worth less or has no known positive value. It still takes a click,
+  and the same second click and delete
   window as Destroy. A bag that reports
   no family is treated as plain, which is how the backpack is counted when that return is missing.
   Each quality has its own switch: Poor through Rare start on, and Epic, Legendary, Artifact and
@@ -1168,7 +1169,9 @@ NaowhForever_QoL/
   miscellaneous items and unbound gear are offered when their quality is on and they have a
   vendor price. Consumables
   starts on and also offers ones a vendor will not buy. All Items starts off. While it is on, the
-  quality switches and the vendor-price rule are skipped and profession bags are scanned too. Every
+  quality switches and the vendor-price rule are skipped. A profession bag is scanned only if
+  the selected incoming item can use the slot; transfers without a selected loot item use plain
+  bags. Every
   other item left out above stays left out, and so does anything on this ignore list. Keep Items
   Worth More Than, on the Bag Clean-up card, also keeps a stack whose value, the one the list is
   sorted by, is above it. All Items skips that limit too. An item whose price is not
@@ -1191,8 +1194,8 @@ NaowhForever_QoL/
   accepted or typed for here. If the delete does not take and no window is open, the item is put
   back in its slot, so it is not left on the cursor. The addon says it was destroyed only after a
   bag update shows that stack gone and the count dropped by that stack. At the second click the
-  slot is read again with live settings: the item, its link and stack, a plain bag unless All
-  Items is on, every item left out above, the quality and vendor-price rules, the vendor price
+  slot is read again with live settings: the item, its link and stack, the bag type and whether
+  the incoming loot still fits it, every item left out above, the quality and vendor-price rules, the vendor price
   shown, and Keep Items Worth More Than. If any of it changed, nothing is deleted and the list is
   rebuilt.
 - After the stack is gone, the loot is taken only when its window is still open, the slot still
@@ -1206,9 +1209,11 @@ NaowhForever_QoL/
   when an item is waiting in that window, so it is never an empty section. Closing the bank,
   mail, trade, vendor or quest window closes the popup when loot is not open and no delete is
   waiting. Those closes are the frames' own hide events, not a timer.
-- Ignore Item is the red pass icon in the corner of the Destroy card. It stores that item id
-  on this feature's own list and refreshes the candidates. The list is viewed, searched and
-  cleared on the same card. The popup anchors to the
+- Ignore Item is the red pass icon in the corner of the Destroy card. It stores that item ID
+  on this feature's own list and refreshes the candidates. Under Ignore List, type or paste an
+  item ID or link and select Add (or press Enter). The list also shows built-in protections
+  such as Hearthstone and Mining Pick. Remove and Clear All affect only your entries.
+  The popup anchors to the
   chosen side of the loot window (Top, Right, Bottom or Left) with a gap, and moves when that
   window moves. Dragging is off until Movable is on. A dragged place is kept with the profile
   until Reset Position, and it wins over the side until then. While a transfer or a delete keeps
