@@ -532,7 +532,7 @@ function D.Paint()
         local worth, noLootValue = D.WorthIt(pick, loot)
         if not worth then
             noteText = noLootValue and TEXT.NO_LOOT_VALUE or TEXT.NOT_WORTH
-            if S.Get("destroyCheapestAnyway") then
+            if noLootValue or S.Get("destroyCheapestAnyway") then
                 showAnyway = true
                 ns.SetButtonText(anywayBtn, D.armed and D.armedForced and ConfirmLabel(pick) or TEXT.ANYWAY)
             end

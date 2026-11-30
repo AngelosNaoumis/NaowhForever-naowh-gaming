@@ -194,7 +194,15 @@ function D.OnDestroy()
 end
 
 function D.OnAnyway()
-    if not S.Get("destroyCheapestAnyway") then return end
+    if not S.Get("destroyCheapestAnyway") then
+        local pick, loot = D.picks[D.index], D.loots[D.lootIndex]
+        if not pick then return end
+        local _, noLootValue = D.WorthIt(pick, loot)
+        if not noLootValue then
+            D.Disarm()
+            return D.Paint()
+        end
+    end
     D.forced = true
     D.OnDestroy()
 end

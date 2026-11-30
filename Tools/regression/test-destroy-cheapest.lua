@@ -726,10 +726,10 @@ do
     gaps = t.D.CompareGaps(pick, loot)
     check(gaps.ahEach == 1500 and gaps.ahStack == -500,
         "Individual ranking shows +15s per unit but -5s total for the actual stacks")
-    check(t.D.WorthIt(pick, loot), "the normal decision still uses the chosen market ranking quantity")
+    check(not t.D.WorthIt(pick, loot), "the normal decision compares the actual stacks in every ranking mode")
 end
 
--- Unknown or zero incoming prices cannot arm the normal button.
+-- Unknown or zero incoming prices offer the explicit override even when its general setting is off.
 for _, id in ipairs({ 21, 50 }) do
     local t = Fixture()
     t.Fill({ { 10, 5 } })
@@ -739,11 +739,24 @@ for _, id in ipairs({ 21, 50 }) do
     t.D.OnDestroy()
     check(not t.D.armed and t.picked == 0, "the normal action cannot destroy for loot without a positive price")
     check(not t.buttons["Destroy & Loot"]:IsShown(), "the normal button is hidden with no usable price")
+    check(t.buttons["Destroy Anyway"]:IsShown(), "the override is shown by default with no usable price")
     t.D.OnAnyway()
+    check(t.D.armed and t.deleted == 0, "the default override still needs confirmation")
     t.D.OnAnyway()
-    check(t.picked == 0, "the override is unavailable while disabled")
+    check(t.deleted == 1, "two explicit override clicks can destroy the unpriced stack")
+end
+
+-- Known lower-value loot still needs the Destroy Anyway setting.
+do
+    local t = Fixture()
+    t.Fill({ { 50 } })
+    t.Open({ 10 })
+    check(not t.D.WorthIt(t.D.picks[1], t.D.loots[1]), "known lower-value loot is not worth the stack")
+    check(not t.buttons["Destroy Anyway"]:IsShown(), "the disabled override stays hidden for known prices")
+    t.D.OnAnyway()
+    check(not t.D.armed and t.picked == 0, "the disabled override cannot arm for known prices")
     t.S.Set("destroyCheapestAnyway", true)
-    check(t.buttons["Destroy Anyway"]:IsShown(), "the enabled override is shown with no usable price")
+    check(t.buttons["Destroy Anyway"]:IsShown(), "the enabled override is shown for known lower-value loot")
     t.D.OnAnyway()
     check(t.D.armed and t.deleted == 0, "the override still needs confirmation")
     t.D.OnAnyway()

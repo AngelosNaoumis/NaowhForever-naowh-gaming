@@ -409,6 +409,5 @@ function D.WorthIt(pick, loot)
         D.EnsureMarket(pick)
         if pick.marketUnit and pick.marketUnit > 0 then return false end
     end
-    if RankMarket() and D.RankQty() == "unit" then return gainUnit >= offerUnit end
     return gainUnit * loot.count >= offerUnit * pick.count
 end
