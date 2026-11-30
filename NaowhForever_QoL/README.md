@@ -1148,16 +1148,19 @@ NaowhForever_QoL/
   The Destroy and Incoming cards show the vendor price for one item and the whole stack. With
   Market Prices on, they show the auction estimate the same way, with the age of its scan. The
   row below them shows the vendor and auction profit or deficit for one item and for the two
-  stacks being compared, regardless of Rank Quantity. The auction comparison shows the age
+  stacks being compared, regardless of Rank Quantity. The worth check always compares those
+  actual stacks; Rank Quantity changes ordering only. The auction comparison shows the age
   of the scans it uses, Destroy first and Incoming second when the ages differ. Quest loot the client identifies uses
   Make Room for Quest without a price comparison. Other loot with no usable positive price
-  requires the optional Destroy Anyway action, and does not show a comparison. With Rank by
+  shows the two-click Destroy Anyway action even when its setting is off, and does not show a
+  comparison. With Rank by
   Market Value on, the auction line uses the fresh auction price or the vendor fallback, and the row is left off while
   Market Prices is off. An item name is held to two lines,
   which fit beside its icon, so the prices start at the same height on every card. The popup is
   kept on screen.
-  Destroy Anyway, off until turned on, adds a smaller button
-  when the incoming loot is worth less or has no known positive value. It still takes a click,
+  Destroy Anyway, off until turned on, adds a smaller button when incoming loot with a known
+  price is worth less. Loot with no known positive value shows the same button regardless, so
+  default settings can still make room for it. It still takes a click,
   and the same second click and delete
   window as Destroy. A bag that reports
   no family is treated as plain, which is how the backpack is counted when that return is missing.
