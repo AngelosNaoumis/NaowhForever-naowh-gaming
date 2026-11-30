@@ -10720,3 +10720,6 @@ L["Ranks by the whole stack or by one item."] = "Sortiert nach dem gesamten Stap
 L["Batch (stack)"] = "Stapel"
 L["Individual (unit)"] = "Einzeln"
 L["Vendor est."] = "Händler gesch."
+L["Reagent Bag When Full"] = "Reagenzientasche bei Platzmangel"
+L["Offers a crafting reagent from a full reagent bag for incoming reagent loot."] = "Bietet ein Reagenz aus einer vollen Reagenzientasche an, wenn eingehende Reagenzien Platz brauchen."
+L["The incoming item is unavailable."] = "Die eingehende Beute ist nicht verfügbar."

@@ -10722,3 +10722,6 @@ L["Ranks by the whole stack or by one item."] = "按整组或单个物品排序�
 L["Batch (stack)"] = "整组（堆叠）"
 L["Individual (unit)"] = "单个（单位）"
 L["Vendor est."] = "商人估价"
+L["Reagent Bag When Full"] = "材料包已满时"
+L["Offers a crafting reagent from a full reagent bag for incoming reagent loot."] = "当拾取的材料需要空间时，推荐满材料包中的一种材料。"
+L["The incoming item is unavailable."] = "即将拾取的物品不可用。"

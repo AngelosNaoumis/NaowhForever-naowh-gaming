@@ -10720,3 +10720,6 @@ L["Ranks by the whole stack or by one item."] = "Ранжирует по все�
 L["Batch (stack)"] = "Партия (стопка)"
 L["Individual (unit)"] = "Отдельно (один)"
 L["Vendor est."] = "Торговец, оценка"
+L["Reagent Bag When Full"] = "Полная сумка реагентов"
+L["Offers a crafting reagent from a full reagent bag for incoming reagent loot."] = "Предлагает реагент из полной сумки реагентов, если для добычи нужно освободить место."
+L["The incoming item is unavailable."] = "Предмет добычи недоступен."

@@ -86,7 +86,7 @@ local function Settle(lootEnded)
     local lootOpen = not lootEnded and D.LootShown()
     if D.pending or lootOpen or D.TransferShown() then
         if not lootOpen and not SavedPos() and not D.dragging then Place(true) end
-        if lootOpen and not D.pending then D.ReadLoot() end
+        if lootOpen and not D.pending then return D.Refresh() end
         D.Paint()
         return
     end
@@ -504,6 +504,8 @@ function D.Paint()
         elseif D.pending.mode == "cursor" then noteText = TEXT.STUCK
         else noteText = TEXT.WAITING
         end
+    elseif loot and (loot.locked or not loot.link) then
+        noteText = TEXT.LOOT_UNAVAILABLE
     elseif not pick then
         noteText = TEXT.NONE
     else
@@ -646,26 +648,31 @@ function D.Build()
     end)
 end
 
-function D.Refresh()
-    if D.pending or D.scanning then
-        if D.scanning then D.scanAgain = true end
-        return
-    end
-    if not D.Opened() then return end
-    if D.PlainFree() > 0 or not (D.LootShown() or D.TransferShown()) then
-        popup:Hide()
-        return
-    end
-    D.Listen(true)
+local function RefreshOffers()
+    wipe(D.waitingInfo)
     D.ReadLoot()
     D.Scan()
     D.FlushLoads()
     D.Paint()
 end
 
+function D.Refresh()
+    if D.pending or D.scanning then
+        if D.scanning then D.scanAgain = true end
+        return
+    end
+    if not D.Opened() then return end
+    if D.PlainFree() ~= 0 or not (D.LootShown() or D.TransferShown()) then
+        popup:Hide()
+        return
+    end
+    D.Listen(true)
+    RefreshOffers()
+end
+
 local function Show()
     if not D.On() or ns.GamepadStandDown() then return end
-    if D.PlainFree() > 0 then
+    if D.PlainFree() ~= 0 then
         if D.Opened() then popup:Hide() end
         return
     end
@@ -676,10 +683,7 @@ local function Show()
     D.Listen(true)
     if not was then Place() end
     popup:Show()
-    D.ReadLoot()
-    D.Scan()
-    D.FlushLoads()
-    D.Paint()
+    RefreshOffers()
 end
 
 function D.Listen(open)
@@ -695,6 +699,7 @@ function D.Listen(open)
         D.watch:RegisterEvent("LOOT_OPENED")
         D.watch:RegisterEvent("LOOT_CLOSED")
         D.watch:RegisterEvent("LOOT_SLOT_CLEARED")
+        D.watch:RegisterEvent("LOOT_SLOT_CHANGED")
     end
     if D.held then D.watch:RegisterEvent("PLAYER_REGEN_ENABLED") end
 end
@@ -725,11 +730,9 @@ local function OnEvent(_, event, a, b)
     end
     if event == "LOOT_CLOSED" then return Settle(not D.LootShown()) end
     if D.pending or not D.Opened() then return end
+    if S.Get("destroyCheapestReagentBag") or D.PlainFree() ~= 0 then return D.Refresh() end
     D.ReadLoot()
-    if S.Get("destroyCheapestReagentBag") then
-        D.Scan()
-        D.FlushLoads()
-    end
+    D.FlushLoads()
     D.Paint()
 end
 
@@ -1011,7 +1014,7 @@ Settings.Page("QoL/Loot & Items", S):Card({
           help = "How many days an auction price can be before it is left out." },
         Settings.Group("Full Bags"),
         { key = "destroyCheapestReagentBag", label = "Reagent Bag When Full", toggle = true,
-          help = "Also offers a reagent-bag reagent when incoming reagent loot cannot fit." },
+          help = "Offers a crafting reagent from a full reagent bag for incoming reagent loot." },
         { key = "destroyCheapestTransfers", label = "Bank and Other Transfers", toggle = true,
           help = "Also opens when the bank, mail, a trade, a vendor or a quest reward will not fit." },
         Settings.Group("Ignore List"),

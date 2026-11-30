@@ -52,7 +52,7 @@ local function Fixture()
     local env = setmetatable({}, { __index = _G })
     env._G = env
     local t = { env = env, settings = {}, deleted = 0, picked = 0, printed = {}, auction = {},
-        linkVendor = {}, missingLinks = {} }
+        linkVendor = {}, missingLinks = {}, reagent = {} }
     local defaults = {
         enabled = true, destroyCheapest = true,
         destroyCheapestPoor = true, destroyCheapestCommon = true, destroyCheapestUncommon = true,
@@ -141,7 +141,7 @@ local function Fixture()
         cursor = nil
         t.deleted = t.deleted + 1
     end
-    env.LootSlot = noop
+    env.LootSlot = function(slot) t.retried = slot end
     env.hooksecurefunc = function(tbl, name, fn)
         local orig = tbl[name]
         tbl[name] = function(...)
@@ -199,8 +199,10 @@ local function Fixture()
         if not row then return nil end
         local vendor = t.linkVendor[query]
         if vendor == nil then vendor = row[3] end
+        local reagent = t.reagent[id]
+        if reagent == nil then reagent = row[8] end
         return row[1], "item:" .. id, row[2], 1, 1, "x", "y", 1, "", id, vendor, row[4], row[5],
-            row[6] or 0, 0, row[7], row[8]
+            row[6] or 0, 0, row[7], reagent
     end
     env.C_Item = {
         GetItemInfo = Info,
@@ -234,7 +236,7 @@ local function Fixture()
     env.GetLootSlotInfo = function(i)
         local l = t.loot[i]
         if not l then return nil end
-        return l.id, ITEMS[l.id][1], l.count or 1, nil, ITEMS[l.id][2], false, false, nil, false, false
+        return l.id, ITEMS[l.id][1], l.count or 1, nil, ITEMS[l.id][2], l.locked, false, nil, false, false
     end
 
     local ns = {}
@@ -562,15 +564,22 @@ do
     t.bags[5] = { n = 2, [1] = { id = 62, count = 1 }, [2] = { id = 10, count = 1 } }
     t.Open({ 60 })
     check(t.Offered(62) == nil, "the reagent bag is not scanned while its option is off")
+    t.settings.destroyCheapestAll = true
+    t.D.Refresh()
+    check(t.Offered(62) == nil, "All Items does not enable the reagent bag")
     t.settings.destroyCheapestReagentBag = true
     t.D.Refresh()
     check(t.Offered(62) ~= nil, "a reagent-bag reagent is offered for incoming reagent loot")
     check(t.Offered(10) ~= nil, "ordinary-bag candidates remain available beside the reagent offer")
+    check(#t.D.picks == 2, "All Items cannot offer a non-reagent from the reagent bag")
     check(t.D.picks[1].itemID == 62, "the reagent-bag candidate joins the same cheapest-first list")
     t.free[5] = 1
     t.D.Refresh()
     check(t.Offered(62) == nil, "a free reagent-bag slot keeps its contents out of the list")
     t.free[5] = 0
+    t.loot[1].locked = true
+    t.Event("LOOT_SLOT_CHANGED")
+    check(t.Offered(62) == nil and t.D.loots[1].locked, "locking the loot removes the reagent-bag offer")
     t.loot[1] = { id = 61, count = 1 }
     t.Event("LOOT_SLOT_CLEARED")
     check(t.Offered(62) == nil, "a class-7 non-reagent does not activate the reagent-bag offer")
@@ -603,6 +612,53 @@ do
     check(not t.D.armed and t.Offered(62) == nil, "ordinary replacement loot cancels the reagent arm")
     t.D.OnDestroy()
     check(t.deleted == 0, "one click after the replacement never deletes")
+end
+
+-- Fresh loot and bag checks hold even when the game has not sent a refresh event yet.
+do
+    local changed = {
+        { "the current loot locked", function(t) t.loot[1].locked = true end },
+        { "the loot slot was replaced", function(t) t.loot[1].id = 61 end },
+        { "the incoming stack count changed", function(t) t.loot[1].count = 2 end },
+        { "an ordinary bag has a free slot", function(t) t.free[0] = 1 end },
+        { "the incoming item no longer qualifies as a reagent", function(t) t.reagent[60] = false end },
+        { "the candidate no longer qualifies as a reagent", function(t) t.reagent[62] = false end },
+    }
+    for _, case in ipairs(changed) do
+        local t = Fixture()
+        t.settings.destroyCheapestReagentBag = true
+        t.settings.destroyCheapestAnyway = true
+        t.linkVendor["item:60"] = 1
+        t.Fill({ { 10 } })
+        t.bags[5] = { n = 1, [1] = { id = 62, count = 1 } }
+        t.Open({ 60 })
+        t.D.OnAnyway()
+        check(t.D.armed and t.D.armedForced, "Destroy Anyway armed before " .. case[1])
+        case[2](t)
+        t.D.OnAnyway()
+        check(t.deleted == 0 and t.picked == 0 and not t.D.armed,
+            "Destroy Anyway cannot delete after " .. case[1])
+    end
+end
+
+-- Retry the original incoming loot after a confirmed delete, even if the slot can be reused.
+for _, replacement in ipairs({ false, true }) do
+    local t = Fixture()
+    t.settings.destroyCheapestReagentBag = true
+    t.Fill({ { 10 } })
+    t.bags[5] = { n = 1, [1] = { id = 62, count = 1 } }
+    t.Open({ 60 })
+    t.D.OnDestroy()
+    t.env.DeleteCursorItem = function()
+        t.env.ClearCursor()
+        t.bags[5][1].locked = true
+    end
+    t.D.OnDestroy()
+    check(t.D.pending ~= nil and not t.retried, "loot retry waits for confirmed deletion")
+    t.bags[5][1] = nil
+    if replacement then t.loot[1].id = 61 end
+    t.Bag()
+    check(t.retried == (not replacement and 1 or nil), "only matching loot is retried after deletion")
 end
 
 -- The cards keep unit and stack prices separate, and the comparison uses each side's count.

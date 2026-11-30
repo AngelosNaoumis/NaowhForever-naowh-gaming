@@ -10720,3 +10720,6 @@ L["Ranks by the whole stack or by one item."] = "전체 묶음 또는 아이템 
 L["Batch (stack)"] = "묶음 (중첩)"
 L["Individual (unit)"] = "개별 (1개)"
 L["Vendor est."] = "상인 추정"
+L["Reagent Bag When Full"] = "가득 찬 재료 가방"
+L["Offers a crafting reagent from a full reagent bag for incoming reagent loot."] = "획득할 재료를 넣을 공간이 필요하면 가득 찬 재료 가방의 재료를 제안합니다."
+L["The incoming item is unavailable."] = "획득할 아이템을 사용할 수 없습니다."

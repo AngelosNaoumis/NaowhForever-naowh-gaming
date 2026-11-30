@@ -9240,3 +9240,6 @@ L["Ranks by the whole stack or by one item."] = true
 L["Batch (stack)"] = true
 L["Individual (unit)"] = true
 L["Vendor est."] = true
+L["Reagent Bag When Full"] = true
+L["Offers a crafting reagent from a full reagent bag for incoming reagent loot."] = true
+L["The incoming item is unavailable."] = true
