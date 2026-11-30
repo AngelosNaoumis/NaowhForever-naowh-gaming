@@ -2,6 +2,7 @@
 local ns = _G.NaowhForever
 
 local GetItemInfo = C_Item.GetItemInfo
+local GetItemInfoInstant = C_Item.GetItemInfoInstant
 
 local D = ns.DestroyCheapest
 local UI = ns.UI
@@ -33,12 +34,16 @@ local ANCHOR = {
     right = { "TOPLEFT", "TOPRIGHT", 1, 0 },
 }
 local LIST = {
-    w = 440, h = 480, row = 30, icon = 24, inset = 2, remove = 22, gap = 8,
-    text = 12, head = 14, side = 16, top = 104, right = 36, bottom = 52,
+    w = 440, h = 480, row = 30, icon = 24, inset = 2, remove = 82, gap = 8,
+    text = 12, head = 14, side = 16, top = 104, right = 36, bottom = 84,
     searchY = 40, searchH = 24, addY = 72, addW = 80, buttonW = 110, buttonH = 24, buttonY = 16,
+    dropY = 48, dropW = 340,
 }
+local PREVIEW = { w = 380, h = 140, icon = 32, y = 46, buttonX = 60 }
+local IGNORE_NOT_FOUND = ns.L("No item found for that. Use a link, an item ID, or the name of an item you have seen.")
+local IGNORE_PREVIEW_MISSING = ns.L("Could not preview this item. Try dropping it again.")
 
-local popup, destroyCard, lootCard, note, compare, action, anywayBtn, ignorePanel, placing
+local popup, destroyCard, lootCard, note, compare, action, anywayBtn, ignorePanel, ignoreDimmer, placing
 
 local function RefreshOffers()
     wipe(D.waitingInfo)
@@ -805,34 +810,47 @@ local function SortedIgnored()
     local db = S.DB()
     local list = db and db.destroyCheapestIgnore
     local out = {}
-    if type(list) == "table" then
+    if type(list) ~= "table" then list = nil end
+    if list then
         for id, when in pairs(list) do
-            if type(id) == "number" and not D.PROTECTED_TOOLS[id] then
+            if type(id) == "number" and when ~= false and not D.PROTECTED_TOOLS[id] then
                 out[#out + 1] = { id = id, when = type(when) == "number" and when or 0 }
             end
         end
     end
     for id in pairs(D.PROTECTED_TOOLS) do
-        out[#out + 1] = { id = id, when = 0, builtIn = true }
+        if not list or list[id] ~= false then out[#out + 1] = { id = id, when = 0, builtIn = true } end
     end
     table.sort(out, Newer)
     return out
 end
 
-local function RemoveIgnored(itemID)
-    if D.PROTECTED_TOOLS[itemID] then return end
-    local db = S.DB()
-    local list = db and db.destroyCheapestIgnore
-    if list then list[itemID] = nil end
-    if ignorePanel and ignorePanel:IsShown() then D.FillIgnore() end
+local function IgnoreChanged()
+    if ignoreDimmer and ignoreDimmer:IsShown() then D.FillIgnore() end
     if D.Opened() and not D.pending then D.Refresh() end
 end
 
-local function ClearIgnored()
+local function RemoveIgnored(itemID, name)
+    if not D.PROTECTED_TOOLS[itemID] then
+        D.IgnoreRemove(itemID)
+        return IgnoreChanged()
+    end
     local db = S.DB()
-    if type(db.destroyCheapestIgnore) == "table" then wipe(db.destroyCheapestIgnore) end
-    if ignorePanel and ignorePanel:IsShown() then D.FillIgnore() end
-    if D.Opened() and not D.pending then D.Refresh() end
+    ns.Confirm(TEXT.UNPROTECT:format(name), function()
+        if S.DB() ~= db or not ignoreDimmer:IsShown() then return end
+        D.IgnoreRemove(itemID)
+        IgnoreChanged()
+    end)
+end
+
+local function ClearIgnored()
+    local list = S.DB().destroyCheapestIgnore
+    if type(list) == "table" then
+        for itemID in pairs(list) do
+            if not D.PROTECTED_TOOLS[itemID] then list[itemID] = nil end
+        end
+    end
+    IgnoreChanged()
 end
 
 local function AskClearIgnored()
@@ -847,7 +865,9 @@ local function NewIgnoreRow(parent)
     row.icon:SetSize(LIST.icon, LIST.icon)
     row.icon:SetPoint("LEFT", row, "LEFT", LIST.inset, 0)
     row.icon:SetTexCoord(St.ICON_CROP, St.ICON_CROP_HIGH, St.ICON_CROP, St.ICON_CROP_HIGH)
-    row.remove = ns.Button(row, "x", LIST.remove, LIST.remove, function() RemoveIgnored(row.id) end)
+    row.remove = ns.Button(row, "Remove", LIST.remove, LIST.buttonH, function()
+        RemoveIgnored(row.id, row.text:GetText())
+    end)
     row.remove:SetPoint("RIGHT", row, "RIGHT", -LIST.inset, 0)
     row.text = ns.Font(row, LIST.text, nil, T.fg)
     row.text:SetPoint("LEFT", row.icon, "RIGHT", LIST.gap, 0)
@@ -866,7 +886,6 @@ end
 
 local function FillIgnoreRow(row, entry, name, quality)
     row.id = entry.id
-    row.remove:SetShown(not entry.builtIn)
     local icon = C_Item.GetItemIconByID and C_Item.GetItemIconByID(entry.id)
     row.icon:SetTexture(icon)
     if name then
@@ -911,7 +930,7 @@ function D.FillIgnore()
         empty:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
         empty:SetWidth(LIST.w - LIST.top)
         empty:SetJustifyH("LEFT")
-        empty:SetText(TEXT.LIST_NONE)
+        empty:SetText(#items == 0 and TEXT.LIST_EMPTY or TEXT.LIST_NONE)
         y = y - LIST.row * 2
     end
     content:SetHeight(math.max(1, -y))
@@ -935,29 +954,91 @@ local function NewIgnoreSearch(parent)
 end
 
 local function IgnoreItemID(text)
-    text = strtrim(text)
     local id = tonumber(text:match("^(%d+)$") or text:match("|Hitem:(%d+)[:|]")
         or text:match("^item:(%d+)$") or text:match("^item:(%d+):"))
     if id and id > 0 and id <= MAX_ITEM_ID then return id end
 end
 
+local function SaveIgnored(itemID)
+    if not D.IgnoreAdd(itemID) then
+        ns.Print(TEXT.ALREADY_IGNORED)
+        return false
+    end
+    IgnoreChanged()
+    return true
+end
+
+local function IgnoreIDByName(text)
+    if text == "" then return end
+    local id = GetItemInfoInstant(text)
+    if not id then
+        local _, link = GetItemInfo(text)
+        id = link and IgnoreItemID(link)
+    end
+    if not id then return end
+    local name = GetItemInfo(id)
+    if name and name:lower() == text:lower() then return id end
+end
+
 local function AddIgnored()
     local box = ignorePanel.entry
-    local itemID = IgnoreItemID(box:GetText() or "")
+    local text = strtrim(box:GetText() or "")
+    local itemID = IgnoreItemID(text) or IgnoreIDByName(text)
     if not itemID or (C_Item.DoesItemExistByID and not C_Item.DoesItemExistByID(itemID)) then
-        return ns.Print(TEXT.INVALID_ITEM)
+        return ns.Print(IGNORE_NOT_FOUND)
     end
-    if not D.IgnoreAdd(itemID) then return ns.Print(TEXT.ALREADY_IGNORED) end
+    if not SaveIgnored(itemID) then return end
     box:SetText("")
     box:ClearFocus()
-    D.FillIgnore()
-    if D.Opened() and not D.pending then D.Refresh() end
 end
 
 local function NewIgnoreEntry(parent)
-    local box = ns.NewSearchBox(parent, "Item ID or link")
+    local box = ns.NewSearchBox(parent, "Item name, ID, or link")
     box:SetScript("OnEnterPressed", AddIgnored)
     return box
+end
+
+local function NewPreviewIcon(parent)
+    return Parts.ItemIcon(parent, PREVIEW.icon)
+end
+
+local function ShowIgnorePreview(itemID, name, icon)
+    local dimmer, panel = ns.MakeModal(PREVIEW.w, PREVIEW.h, "destroyCheapestIgnorePreview")
+    local head = UI.KeepFont(panel, "head", LIST.head, "OUTLINE")
+    head:SetPoint("TOP", 0, -LIST.side)
+    head:SetText(ns.L("Ignore Item"))
+    local picture = UI.Keep(panel, "icon", NewPreviewIcon)
+    picture:SetPoint("TOPLEFT", LIST.side, -PREVIEW.y)
+    picture.texture:SetTexture(icon)
+    local text = UI.KeepFont(panel, "item", LIST.head, nil, T.fg)
+    text:SetPoint("LEFT", picture, "RIGHT", LIST.gap, 0)
+    text:SetPoint("RIGHT", panel, "RIGHT", -LIST.side, 0)
+    text:SetJustifyH("LEFT")
+    text:SetText(name)
+    UI.KeepButton(panel, "yes", "Accept", LIST.buttonW, LIST.buttonH, function()
+        dimmer:Hide()
+        if ignoreDimmer:IsShown() then SaveIgnored(itemID) end
+    end):SetPoint("BOTTOM", panel, "BOTTOM", -PREVIEW.buttonX, LIST.buttonY)
+    UI.KeepButton(panel, "no", "Decline", LIST.buttonW, LIST.buttonH, function() dimmer:Hide() end)
+        :SetPoint("BOTTOM", panel, "BOTTOM", PREVIEW.buttonX, LIST.buttonY)
+    dimmer:Show()
+end
+
+local function DropIgnored()
+    if D.pending or D.held then return end
+    local kind, id, link = GetCursorInfo()
+    if kind ~= "item" or not id then return end
+    if D.Ignored(id) then
+        ClearCursor()
+        return ns.Print(TEXT.ALREADY_IGNORED)
+    end
+    local name, _, _, _, _, _, _, _, _, icon = GetItemInfo(link or id)
+    if not name or not icon then
+        if C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+        return ns.Print(IGNORE_PREVIEW_MISSING)
+    end
+    ClearCursor()
+    ShowIgnorePreview(id, name, icon)
 end
 
 local function PlaceIgnore(panel)
@@ -972,18 +1053,21 @@ local function PlaceIgnore(panel)
     panel.entry:SetPoint("TOPLEFT", panel, "TOPLEFT", LIST.side, -LIST.addY)
     panel.entry:SetPoint("RIGHT", panel.add, "LEFT", -LIST.gap, 0)
     panel.entry:SetHeight(LIST.searchH)
+    panel.drop:SetPoint("BOTTOM", panel, "BOTTOM", 0, LIST.dropY)
     panel.clear:SetPoint("BOTTOM", panel, "BOTTOM", 0, LIST.buttonY)
 end
 
 local function ShowIgnoreList()
     local dimmer, panel = ns.MakeModal(LIST.w, LIST.h, "destroyCheapestIgnore")
-    ignorePanel = panel
+    ignoreDimmer, ignorePanel = dimmer, panel
     panel.head = UI.KeepFont(panel, "head", LIST.head, "OUTLINE")
     panel.scroll = UI.Keep(panel, "scroll", NewIgnoreScroll)
     panel.search = UI.Keep(panel, "search", NewIgnoreSearch)
     panel.entry = UI.Keep(panel, "entry", NewIgnoreEntry)
     panel.add = UI.KeepButton(panel, "add", "Add", LIST.addW, LIST.buttonH, AddIgnored)
-    panel.clear = UI.KeepButton(panel, "clear", "Clear All", LIST.buttonW, LIST.buttonH, AskClearIgnored)
+    panel.drop = UI.KeepButton(panel, "drop", "Drop an item here to ignore it", LIST.dropW, LIST.buttonH, DropIgnored)
+    panel.drop:SetScript("OnReceiveDrag", DropIgnored)
+    panel.clear = UI.KeepButton(panel, "clear", "Clear Custom", LIST.buttonW, LIST.buttonH, AskClearIgnored)
     panel.close = UI.KeepButton(panel, "close", "x", St.CLOSE_SIZE, St.CLOSE_SIZE, function() dimmer:Hide() end)
     PlaceIgnore(panel)
     panel.search:SetText("")

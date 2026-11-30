@@ -49,7 +49,7 @@ local function Fixture()
     local env = setmetatable({}, { __index = _G })
     env._G = env
     local t = { env = env, settings = {}, deleted = 0, picked = 0, printed = {}, auction = {},
-        linkVendor = {}, missingLinks = {}, itemFamilies = {}, buttons = {} }
+        linkVendor = {}, missingLinks = {}, itemFamilies = {}, buttons = {}, modals = {} }
     local defaults = {
         enabled = true, destroyCheapest = true,
         destroyCheapestPoor = true, destroyCheapestCommon = true, destroyCheapestUncommon = true,
@@ -103,6 +103,7 @@ local function Fixture()
         GetWidth = function() return 1 end,
         SetText = function(self, text) self._text = text end,
         GetText = function(self) return rawget(self, "_text") or "" end,
+        SetTexture = function(self, texture) self._texture = texture end,
         IsMouseOver = function() return false end,
         GetParent = function(self) return self._parent end,
     }
@@ -128,9 +129,10 @@ local function Fixture()
     env.GetServerTime = function() return 1000 end
     env.InCombatLockdown = function() return false end
     env.StaticPopup_FindVisible = function() return nil end
-    env.ClearCursor = function() cursor = nil end
+    env.ClearCursor = function() cursor, t.drag = nil, nil end
     env.GetCursorInfo = function()
         if cursor then return "item", cursor.id end
+        if t.drag then return unpack(t.drag) end
     end
     env.DeleteCursorItem = function()
         if not cursor then return end
@@ -216,7 +218,14 @@ local function Fixture()
         DoesItemExistByID = function(id) return ITEMS[id] ~= nil end,
         GetItemInfoInstant = function(query)
             local id = query
-            if type(query) == "string" then id = tonumber(query:match("item:(%d+)")) end
+            if type(query) == "string" then
+                id = tonumber(query:match("item:(%d+)"))
+                if not id then
+                    for itemID, row in pairs(ITEMS) do
+                        if row[1]:lower() == query:lower() then id = itemID break end
+                    end
+                end
+            end
             local row = ITEMS[id]
             if not row then return id end
             return id, "t", "s", "e", id, row[4], row[5]
@@ -266,6 +275,7 @@ local function Fixture()
     ns.Font = widget
     ns.Button = function(_, label, _, _, onClick)
         local b = widget()
+        b:Show()
         b.click = onClick
         t.buttons[label] = b
         return b
@@ -275,21 +285,33 @@ local function Fixture()
     ns.PrimaryButton = noop
     ns.SetButtonText = function(button, text) button.text = text end
     ns.NewSearchBox = widget
-    ns.MakeModal = function()
-        t.ignorePanel = widget()
-        t.ignorePanel:Show()
-        return widget(), t.ignorePanel
+    ns.MakeModal = function(_, _, key)
+        local dimmer, panel = widget(), widget()
+        panel._parts = {}
+        panel:Show()
+        t.modals[key] = { dimmer = dimmer, panel = panel }
+        if key == "destroyCheapestIgnore" then t.ignorePanel = panel end
+        return dimmer, panel
     end
-    ns.Confirm = function(_, accept) accept() end
+    ns.Confirm = function(text, accept) t.confirm = { text = text, accept = accept } end
     ns.UI = {
         CenterPosition = function() return nil end,
-        KeepFont = widget,
-        KeepButton = function(p, _, ...) return ns.Button(p, ...) end,
+        KeepFont = function(p, key)
+            local font = widget()
+            p._parts[key] = font
+            return font
+        end,
+        KeepButton = function(p, key, ...)
+            local button = ns.Button(p, ...)
+            p._parts[key] = button
+            return button
+        end,
         SlimScroll = widget,
         BeginReusableRows = function(p) p._rows = {} end,
         Keep = function(p, key, make)
             local w = make(p)
             if key == "row" then p._rows[#p._rows + 1] = w end
+            if rawget(p, "_parts") then p._parts[key] = w end
             return w
         end,
     }
@@ -762,8 +784,8 @@ do
             if row.id == id then return row end
         end
     end
-    check(Row(HEARTHSTONE) and Row(MINING_PICK) and not Row(HEARTHSTONE).remove:IsShown(),
-        "Hearthstone and Mining Pick are visible and read-only")
+    check(Row(HEARTHSTONE) and Row(MINING_PICK) and Row(HEARTHSTONE).remove:IsShown(),
+        "Hearthstone and Mining Pick have individual Remove buttons")
     check(t.db.destroyCheapestIgnore == nil, "opening the list does not seed saved settings")
     panel.entry:SetText("|cffffffff|Hitem:10:0:0|h[Linen Cloth]|h|r")
     panel.entry:GetScript("OnEnterPressed")(panel.entry)
@@ -773,15 +795,98 @@ do
     check(t.D.Ignored(11) and Row(11), "Add accepts an item ID")
     panel.entry:SetText("0")
     panel.add.click()
-    check(t.printed[#t.printed] == t.D.TEXT.INVALID_ITEM, "invalid IDs are rejected")
+    check(t.printed[#t.printed]:find("No item found", 1, true), "invalid IDs are rejected")
+    panel.entry:SetText("  silk cloth ")
+    panel.add.click()
+    check(t.D.Ignored(12) and Row(12), "the exact item name works regardless of letter case")
+    panel.entry:SetText("Silk")
+    panel.add.click()
+    check(t.printed[#t.printed]:find("No item found", 1, true), "an unresolved name is not guessed")
     panel.entry:SetText(tostring(HEARTHSTONE))
     panel.add.click()
     check(t.db.destroyCheapestIgnore[HEARTHSTONE] == nil, "adding a tool does not duplicate it")
     Row(10).remove.click()
-    check(not t.D.Ignored(10) and Row(10) == nil, "a manual entry can be removed")
+    check(not t.D.Ignored(10) and Row(10) == nil and t.D.Ignored(11) and t.D.Ignored(12),
+        "Remove affects only the selected custom entry")
     panel.clear.click()
+    t.confirm.accept()
     check(next(t.db.destroyCheapestIgnore) == nil and Row(HEARTHSTONE) and Row(MINING_PICK),
-        "Clear All removes only the saved items")
+        "Clear Custom removes only the player-added items")
+end
+
+do
+    local t = Fixture()
+    local rows = t.card.rows
+    local function Show() rows[#rows].button() end
+    local function Row(id)
+        for _, row in ipairs(t.ignorePanel.scroll.content._rows) do
+            if row.id == id then return row end
+        end
+    end
+    t.settings.destroyCheapestAll = true
+    t.Fill({ { MINING_PICK }, { FISHING_POLE }, { HEARTHSTONE } })
+    Show()
+    Row(MINING_PICK).remove.click()
+    check(t.confirm.text:find("Mining Pick", 1, true) and t.D.Ignored(MINING_PICK),
+        "the supplied default stays protected until its named confirmation is accepted")
+    t.confirm = nil
+    t.D.Scan()
+    check(t.Offered(MINING_PICK) == nil and Row(MINING_PICK), "canceling leaves the protection intact")
+    Row(MINING_PICK).remove.click()
+    t.confirm.accept()
+    Show()
+    check(t.db.destroyCheapestIgnore[MINING_PICK] == false and not Row(MINING_PICK)
+        and Row(HEARTHSTONE), "one removed default stays absent after reopening the list")
+    t.D.Scan()
+    check(t.Offered(MINING_PICK) ~= nil and t.Offered(HEARTHSTONE) == nil and t.picked == 0,
+        "the removed default can become a candidate but nothing is picked up or deleted")
+    Row(FISHING_POLE).remove.click()
+    t.confirm.accept()
+    t.D.Scan()
+    check(not t.D.Ignored(FISHING_POLE) and t.Offered(FISHING_POLE) == nil,
+        "removing a default does not bypass the independent fishing-pole protection")
+    local panel = t.ignorePanel
+    panel.entry:SetText("10")
+    panel.add.click()
+    panel.clear.click()
+    t.confirm.accept()
+    check(not t.D.Ignored(MINING_PICK) and not t.D.Ignored(10) and t.D.Ignored(HEARTHSTONE),
+        "Clear Custom keeps both enabled and removed defaults as they were")
+    panel.entry:SetText(tostring(MINING_PICK))
+    panel.add.click()
+    check(t.D.Ignored(MINING_PICK) and Row(MINING_PICK) and t.db.destroyCheapestIgnore[MINING_PICK] == nil,
+        "adding a removed default restores its built-in state without writing a duplicate")
+end
+
+do
+    local t = Fixture()
+    local rows = t.card.rows
+    rows[#rows].button()
+    local panel = t.ignorePanel
+    local drop = panel.drop:GetScript("OnReceiveDrag")
+    local key = "destroyCheapestIgnorePreview"
+    t.drag = { "spell", 50 }
+    drop()
+    check(t.drag and not t.modals[key], "a non-item cursor is untouched")
+    t.drag = { "item", 50, "item:50" }
+    t.missingLinks["item:50"] = true
+    drop()
+    check(t.drag and not t.modals[key] and not t.D.Ignored(50),
+        "no preview or database write without verified item details")
+    t.missingLinks["item:50"] = nil
+    drop()
+    local preview = t.modals[key]
+    local parts = preview.panel._parts
+    check(not t.drag and preview.dimmer:IsShown() and parts.item:GetText() == "Runecloth"
+        and parts.icon.texture._texture == 50, "drop returns the cursor item and shows its verified name and icon")
+    check(not t.D.Ignored(50), "opening the preview does not add the item")
+    parts.no.click()
+    check(not preview.dimmer:IsShown() and not t.D.Ignored(50), "Decline leaves the ignore list unchanged")
+    t.drag = { "item", 50, "item:50" }
+    panel.drop.click()
+    preview = t.modals[key]
+    preview.panel._parts.yes.click()
+    check(not preview.dimmer:IsShown() and t.D.Ignored(50), "Accept adds the previewed ID")
 end
 
 print(("test-destroy-cheapest: %d checks passed"):format(checks))

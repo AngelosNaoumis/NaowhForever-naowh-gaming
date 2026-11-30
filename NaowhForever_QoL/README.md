@@ -1163,9 +1163,10 @@ NaowhForever_QoL/
   Each quality has its own switch: Poor through Rare start on, and Epic, Legendary, Artifact and
   Heirloom start off. Several can be on at once. Left out, whatever the quality: quest items and
   keys, recipes, quivers and ammo, soulbound armor and weapons, item-set pieces,
-  equipment-set items, BiS items, library books (item ids Discovery copies onto ns.LibraryBookItems), profession tools and
-  the hearthstone, anything with no vendor price other than a consumable while Consumables is
-  on, and anything on this feature's ignore list. Bags, consumables, reagents, trade goods,
+  equipment-set items, BiS items, library books (item IDs supplied by Discovery), anything with
+  no vendor price other than a consumable while Consumables is on, and everything on this
+  feature's ignore list. The initial Ignore List includes profession tools and the Hearthstone.
+  Bags, consumables, reagents, trade goods,
   miscellaneous items and unbound gear are offered when their quality is on and they have a
   vendor price. Consumables
   starts on and also offers ones a vendor will not buy. All Items starts off. While it is on, the
@@ -1210,9 +1211,13 @@ NaowhForever_QoL/
   mail, trade, vendor or quest window closes the popup when loot is not open and no delete is
   waiting. Those closes are the frames' own hide events, not a timer.
 - Ignore Item is the red pass icon in the corner of the Destroy card. It stores that item ID
-  on this feature's own list and refreshes the candidates. Under Ignore List, type or paste an
-  item ID or link and select Add (or press Enter). The list also shows built-in protections
-  such as Hearthstone and Mining Pick. Remove and Clear All affect only your entries.
+  on this feature's own list and refreshes the candidates. Under Ignore List, enter an item
+  name the client can resolve, an item ID, or a link and select Add (or press Enter). You can
+  also drop an item onto the list's drop button: check its name and icon, then choose Accept
+  to add it or Decline to leave the list unchanged. Remove applies to one entry. Removing a
+  default entry such as Hearthstone or Mining Pick needs confirmation and lets it be offered
+  if it passes the other safety checks. Add it again to restore that default protection.
+  Clear Custom removes only your custom entries and keeps your choices for the defaults.
   The popup anchors to the
   chosen side of the loot window (Top, Right, Bottom or Left) with a gap, and moves when that
   window moves. Dragging is off until Movable is on. A dragged place is kept with the profile

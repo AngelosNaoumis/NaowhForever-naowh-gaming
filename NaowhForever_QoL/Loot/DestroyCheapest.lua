@@ -48,11 +48,12 @@ D.TEXT = {
     MARKET_OLD = ns.L("%s (%s)"),
     COUNT = ns.L("%d/%d"),
     LIST_HEAD = ns.L("Ignored Items (%d)"),
+    LIST_EMPTY = ns.L("Nothing ignored yet. Ignore Item on the popup adds the one you are looking at."),
     LIST_NONE = ns.L("No ignored item matches your search."),
-    INVALID_ITEM = ns.L("Enter a valid item ID or item link."),
     ALREADY_IGNORED = ns.L("That item is already ignored."),
     ITEM = ns.L("Item "),
-    CLEAR_ASK = "Offer every item you ignored again?",
+    CLEAR_ASK = ns.L("Remove all custom entries from the Ignore List?"),
+    UNPROTECT = ns.L("Remove default protection for %s? It may be offered for destruction."),
     CONFIRM = "Click again to destroy",
     ANYWAY = "Destroy Anyway",
     DESTROY_LOOT = "Destroy & Loot",
@@ -134,22 +135,43 @@ function D.CursorHolds(itemID)
 end
 
 function D.Ignored(itemID)
-    if D.PROTECTED_TOOLS[itemID] then return true end
     local db = S.DB()
     local own = db and db.destroyCheapestIgnore
-    return own and own[itemID] ~= nil or false
+    if type(own) ~= "table" then return D.PROTECTED_TOOLS[itemID] == true end
+    local entry = own[itemID]
+    if D.PROTECTED_TOOLS[itemID] then return entry ~= false end
+    return entry ~= nil and entry ~= false
 end
 
-function D.IgnoreAdd(itemID)
-    if D.Ignored(itemID) then return false end
+local function OwnIgnore()
     local db = S.DB()
     local list = db.destroyCheapestIgnore
     if type(list) ~= "table" then
         list = {}
         db.destroyCheapestIgnore = list
     end
-    list[itemID] = time()
+    return list
+end
+
+function D.IgnoreAdd(itemID)
+    if D.Ignored(itemID) then return false end
+    local list = OwnIgnore()
+    if D.PROTECTED_TOOLS[itemID] then
+        list[itemID] = nil
+    else
+        list[itemID] = time()
+    end
     return true
+end
+
+function D.IgnoreRemove(itemID)
+    if D.PROTECTED_TOOLS[itemID] then
+        local list = OwnIgnore()
+        list[itemID] = false
+    else
+        local list = S.DB().destroyCheapestIgnore
+        if type(list) == "table" then list[itemID] = nil end
+    end
 end
 
 function D.Opened()
