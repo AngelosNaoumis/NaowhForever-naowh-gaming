@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased
+## 1.6.1
+
+### Added
+- Professions: each overview card shows the next rank under its skill bar, with what it takes and
+  the nearest teacher; click it for a waypoint.
+- Character Panel and Inspect Panel: drag the windows by their title bar; each stays where you left
+  it.
+- Destroy Cheapest: optional zero-vendor, bound-equipment, durability, and rank-quantity controls.
+
+### Changed
+- Professions: a next rank you aren't high enough level for yet now says "unlocks at level N"
+  instead of not showing.
 
 ### Fixed
 - Professions: Minimap Node Tooltips no longer lists every ore that can grow on a shared spawn (Iron,
@@ -9,6 +20,11 @@
   charges, as its tooltip does, instead of 1,800.
 - Professions: one-button Enchanting macros that click the game's Create button work again with the
   Naowh window on, as long as an item is chosen in Item to enchant.
+- Roll Bars: a roll no longer stays stuck on screen after you hearth or leave the group before it is
+  rolled.
+- Destroy Cheapest shows the incoming loot item on Forever when bags are full.
+- Instance Tracker: the hourly cap is 5 instances, matching Blizzard's change, so the count, the
+  This Hour page and the chat warning count toward 5 instead of 10.
 
 ## 1.6.0
 
