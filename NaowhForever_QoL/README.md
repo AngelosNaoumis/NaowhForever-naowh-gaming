@@ -1182,11 +1182,18 @@ NaowhForever_QoL/
   their remaining durability, with the result labelled Vendor est. Rank Quantity keeps Batch
   (stack) as its default and can rank by one item instead. Keep Items Worth More Than always checks
   the whole stack, even when the list ranks individual items.
+- Reagent Bag When Full starts off. When both the ordinary bags and reagent bag are full, and the
+  selected incoming item is available and marked `isCraftingReagent` by `C_Item.GetItemInfo`,
+  it adds eligible reagents from the reagent bag to the same cheapest-first list. All Items still
+  requires those reagent-bag conditions. The second click checks free slots and both reagent
+  classifications again before picking up the item.
 - Every quality, including poor and common, asks for a second click on that same button. The
   first click prepares the delete and the button names that item ("Click again to destroy"
   plus its link). That confirmation is for that slot, item, stack size and link, against the loot
   shown, on that button. A different item, paging either card, a stack or link that changed, or
-  the other button (Destroy Anyway after Destroy, or the reverse) clears it. The
+  the other button (Destroy Anyway after Destroy, or the reverse) clears it. Locked loot cannot
+  be confirmed, even with Destroy Anyway. After a delete the retry checks the original loot's
+  slot, item link and quantity again. The
   second click is the one the game accepts: on this
   client `DeleteCursorItem` only runs from that hardware click, and a later confirm button cannot
   run it. If the game still opens its own delete window, it is left for the player and never
