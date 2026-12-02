@@ -1,6 +1,43 @@
 # Changelog
 
-## Unreleased
+## 1.7.1
+
+### Added
+- The Market: clicking an item on Sell also shows it in Blizzard's Sell tab, and clicking it again
+  refreshes the listings there.
+- The Market, My Auctions: an item someone else lists at your price reads Last in green when yours
+  was posted after theirs, or Matched in orange when theirs came after yours; Cancel Undercut and
+  its key now cancel the Matched ones so you can post again.
+- Roll Bars: hovering Need, Greed or Pass shows each player's roll, highest first, with the winner
+  ticked (/nf > QoL > Loot & Items > Roll Bars > Who Rolled on Hover).
+- Dungeon Journal: Rare Alert plays the Gruntling Horn instead of the map ping, and has a Sound
+  choice (Dungeon Journal settings, Rare Alert).
+- /who results show the zone beside a subzone, such as Lakeshire (Redridge Mountains), in chat and
+  in the Who list. Turn it off in Settings > Dungeons & Groups > Group Finder > Who Zones.
+
+### Changed
+- Discovery: Rare Alerts no longer play their sound inside dungeons and raids. Turn on Sound in
+  Dungeons and Raids to bring it back (Discovery settings, Rares, Rare Alerts).
+- Town Pins: Reagents, Ammunition and Food & Drink each have their own switch on the map's Town Pins
+  drawer, instead of one for all three.
+
+### Fixed
+- Professions: Shift-click on the made item's icon links it in chat, and Ctrl-click on it, a recipe
+  or a reagent opens the Dressing Room.
+- Options window: the wide dark shadow round /nf is gone; it keeps the thin 1px edge the other
+  windows have.
+- Macros: NF Health and NF Health Potion now use Major Discolored Healing Potions, after Major
+  Healing Potions.
+- Find and the Quest List: search finds quests, quest givers and rares by their names in your game's
+  language, and the rows show those names. Typing accented capitals (Ä, Ö, É) matches too.
+- Raid Debuffs: In a Raid now shows the bar only inside a raid, never in a battleground, and it goes
+  when you leave. Find it under /nf > Dungeons & Groups > Group Tools.
+- Find and the Quest List: on a German client, search finds every quest, quest giver and rare by its
+  German name, and the rows show it, not only the quests your game has already seen.
+- Town Pins: Bowyers and gunsmiths show under Ammunition instead of Repairs, so every capital has an
+  ammunition pin.
+- Loot Rolls: items the master looter hands out no longer open the window and keep it up (/nf > QoL
+  > Loot & Items > Loot Rolls).
 
 ## 1.7.0
 
