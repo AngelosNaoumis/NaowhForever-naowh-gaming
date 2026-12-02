@@ -1,6 +1,149 @@
 # Changelog
 
-## Unreleased
+## 1.7.0
+
+### Added
+- Shopping List: the Consumables picker offers more raid consumables: Jujus, Dark Rune, Kreeg's
+  Stout Beatdown, Rumsey Rum Black Label, Dragonbreath Chili, Major Frenzy, slaying and greater
+  protection potions, Free Action, Limited Invulnerability, Dragonfire Potion, Oil of Immolation,
+  Dense Dynamite and Goblin Sapper Charge, under new Explosives and Other groups. Shopping List
+  window > Consumables (turn the list on in /nf > Crafting & Market > Materials & Profit > Buying
+  and Selling > Shopping List).
+- Blessings: Share with PallyPower lets paladins running PallyPower see your blessings and plan
+  them, and lets the leader plan theirs from the Blessings window. Turn it on in /nf > Blessings >
+  Settings > Rules.
+- Quest List and Journeys: turn-in spots for 29 more quests, including the Craftsman's Writs, Your
+  First Horse and Swift as the Wind, and quest givers for 7 more quests.
+- Dungeon Journal: Formula: Frozen Heart of the Mountain on Mor Grayhoof, and Manual: Surgical
+  Tourniquet on the Scarlet Monastery Armory trash.
+- Dungeon Journal: quest tips for Gnomer-gooooone!, A Taste of Flame, Aurius' Reckoning and A
+  Reliquary of Purity.
+- Unexplored Areas: pick a color and an opacity for the unexplored parts of the world map. In /nf >
+  Map & Travel > World Map > Map Options.
+- Click Casting Button: a button under the spellbook that opens the game's Click Casting window, out
+  of combat. Turn it on in /nf > Leveling & Training > Spells & Talents.
+- Minimap Buttons: your addons' minimap buttons gathered into one button beside the minimap, with a
+  flyout that closes on its own. Turn it on in /nf > Interface > Declutter.
+- Dungeon Journal: a quest that needs a profession names the skill it needs on its hover card, such
+  as Mining 230 for The Spectral Chalice.
+- The Market: right-click a pin on Farm to hide that herb or vein from the map, the loop and the
+  zone list. Bring it back from Hidden under Farm's filters (/market, Farm tab).
+- Dungeon Journal: Item Sets lists every item set in Forever, with each piece, where it drops or who
+  sells it, the pieces you have (bank included) and the set bonuses. Open it with /nf sets or the
+  hanger on the Journal's title bar (turn it on in /nf > Dungeons & Groups > Dungeon Journal >
+  Dungeon Pages > Item Sets).
+- Bag Marks: the item level, BiS star, Forever mark and upgrade arrow now show in Bagnon's bags too.
+  /nf > Character & Gear > BiS List > Marks on Items > Bag Marks
+- Skill-up Plan: right-click a step to leave that recipe out of the plan, and put it back from the
+  Left Out button above the plan (/nf > Crafting & Market > Crafting > Skill-up Plan, then
+  right-click a step in the profession window's plan).
+- Key Bindings: Skip to Next Stop moves a waypoint route or a journey on to its next stop, like the
+  skip button on the Navigator Bar (Esc > Options > Keybindings > Naowh Forever).
+- Restock Reminder: keep any item stocked. Add items and how many to keep per character, and Buy at
+  Vendors tops them up at any vendor who sells them. Find it in /nf > Bags, Loot & Mail > Restock >
+  Your Items.
+- The Market: a star on the Listings head (Sell, Shopping List, and Buy in the Full Window) adds the
+  item to the auction house's Favorites, the same list as Blizzard's Favorites search.
+- Destroy Cheapest Item labels quest loot Make Room for Quest, and its AH comparison shows how old
+  the auction scans are.
+- Destroy Cheapest Item's Ignore List takes item names, IDs, links and dropped items, and each entry
+  has its own Remove button (/nf > Bags, Loot & Mail > Bags & Junk > Destroy Cheapest Item > Ignore
+  List).
+- BiS List: Other Specs on Tooltips shows where an item ranks on every other class's and spec's
+  pre-raid BiS, by class icon and star. Off by default. /nf > Character & Gear > BiS List > Marks on
+  Items > Other Specs on Tooltips
+- Quest Items: Leftover Quest Items lists quest items whose quests are all handed in, and deletes
+  them one at a time after you confirm. Needs Quest Item Info. Find it in /nf > Bags, Loot & Mail >
+  Loot > Looting, Vendors & Mail > Quest Items.
+- Top Bar: a Professions button whose tooltip shows your professions' skill and their cooldowns; a
+  click opens your main profession (/nf > Interface > Top Bar, then a side's + in the preview).
+- Stat Weights: several named weight profiles per spec, picked from the Profile link over the
+  weights. /nf > Character & Gear > BiS List > Stat Weights, or the scales on the BiS List's title
+  bar
+- Stat Weights: Export as a Pawn Scale copies your weights for Pawn, and Use a Pawn Scale turns any
+  of Pawn's scales into a profile while Pawn is loaded. Stat Weights window > Profile
+- Characters: one window with every character on your account: level, rested, gold, professions and
+  cooldowns, item level and Gear Score, reputations, bags and bank. /nf characters, or /nf > Bags,
+  Loot & Mail > Loot > Characters.
+- Plan for Other Characters: pick one of your other characters on the BiS List, Stat Weights or the
+  Market's Upgrades to plan its gear and upgrades. /nf > Character & Gear > BiS List > Stat Weights
+  > Plan for Other Characters.
+
+### Changed
+- Character Panel: the best score under your Gear Score is now optional and off by default, so your
+  stats start higher; your average item level stays. Turn it back on in /nf > Character & Gear >
+  Character & Inspect > Character Panel > Best Score.
+- Windows on the Naowh skin now have a dark-grey edge with a shadow, and round their corners like
+  EllesmereUI's windows when its Blizzard Skin is on (set in EllesmereUI's Blizzard Skin options,
+  Corner Radius).
+- Find, the town map, Zone Info and Training routes show town NPCs' names and titles in your game's
+  language, and Find searches them in it.
+- Dungeon Journal: Item Sets no longer lists Season of Discovery's PvP and Scarlet Enclave sets, or
+  the classic PvP sets Forever replaced with its own (/nf > Dungeons & Groups > Dungeon Journal >
+  Dungeon Pages > Item Sets).
+- The Market: Farm's loop starts over at its first stop after the last one, until you clear the
+  waypoint (/market, Farm tab, Start Loop).
+- Map: Unexplored Areas' help says the areas show in your color, dimmed by the darkness (/nf > Map &
+  Travel > World Map > Unexplored Areas).
+
+### Fixed
+- Professions: enchanting an item that already has an enchant now casts once per Create instead of
+  stalling on the replace prompt.
+- Crafting Queue: a queued enchant on an item slot now starts and counts its casts, instead of
+  stalling on that entry.
+- Consumable Bar: Jujus can be added, and bombs, dynamite and grenades show under Explosives instead
+  of Other Consumables.
+- Profession Cooldown Reminders: Dedicated Study no longer shows as ready after you unlearn it.
+- Professions: Instant Poison IV's description shows 130 charges the first time you open it, instead
+  of 1,800.
+- Professions: the profession tabs on the side of the profession window can always be clicked to
+  switch profession, even when another addon moves them over the window.
+- Roll Bars shows the item tooltip on a roll after you have picked Need, Greed or Pass.
+- NPC Gossip no longer stops picking for the rest of the session after you leave a vendor, flight
+  map or other NPC window.
+- Quest List: To Serve The Draenei, Forlorn Necklace, Eye of Mugg, Step One: Rock, Smuggler's
+  Paradise and State Secrets sit in their quest chains; the Darkspear Islands' Care Packages show
+  for their own faction only, Darkspear's for the Horde and Theramore's for the Alliance.
+- Dungeon Journal: Attunement to the Core and Blackhand's Command are greyed as not offered on
+  Forever yet, and no longer count toward a dungeon's quests.
+- Training Planner: Lightwell is no longer listed for priests: Forever took it out of the talent
+  tree and no trainer teaches it.
+- Dungeon Journal: Blackfathom Deeps' map shows Lorgus Jett's fourth spawn spot, halfway up the
+  northern channel.
+- Destroy Cheapest Item compares the whole stacks before destroying in every Rank Quantity mode;
+  Individual only sets the order.
+- Destroy Cheapest Item offers Destroy Anyway for loot with no known value, and offers specialty-bag
+  items only when the loot fits that bag.
+- Auction Prices: with TSM Prices or Auctionator Prices on, a scan you ran in the last hour now sets
+  the price on tooltips and in The Market, Watch List included, instead of TSM's or Auctionator's
+  older one.
+- Shopping List: a leather (or any reagent) priced after a longer crafting chain is no longer bought
+  when making it is cheaper (/nf > Crafting & Market > Materials & Profit > Shopping List).
+- Dungeon Journal: in Scarlet Monastery the map panel, Run Panel and Quest Tracker show the wing you
+  are in, not the Graveyard, from the first mob you see there.
+- Minimap Buttons: turning it off no longer shows minimap buttons their addon had hidden, an addon's
+  tooltip no longer stays up after the mouse leaves its button, and the flyout no longer closes
+  under the mouse or opens empty. /nf > Interface > Declutter > Minimap Buttons
+- Click Casting Button: in a client without the game's Click Casting command, the button no longer
+  shows and does nothing; its setting says it is not available. /nf > Leveling & Training > Spells &
+  Talents > Click Casting Button
+- Dungeon Journal: the Item Sets page lists the right pieces for the Dungeon Set 2 sets, so the
+  pieces you have, their bonuses and where they come from show (/nf sets).
+- Dungeon Journal: clicking a recipe on the Crafting page no longer jumps to an unrelated dungeon.
+- Quest List: Darkspear's Care Packages are the Horde's and need Friendly with the Darkspear;
+  Theramore's Basic Care Package needs Friendly with Theramore and is offered up to level 39 (/nf >
+  Discovery > Quest List).
+- Discovery: Attunement to the Core and Blackhand's Command say "Not offered on Forever yet", with
+  no map pin, and Molten Core is off the Attunements tracker (/nf > Discovery > Attunements).
+- Dungeon Journal: a boss's quest that Forever does not offer yet (Blackhand's Command on General
+  Drakkisath) says "Not offered on Forever yet" instead of "No longer offered" (/nf > Dungeon
+  Journal).
+- Professions: the Skill-up Plan's Left Out list keeps the trainer recipes you left out with the
+  Recipe Finder off, so you can put them back (/nf > Crafting & Market > Crafting > Skill-up Plan).
+- Professions: a Skill-up Plan that stops short says when recipes under Left Out are what holds it
+  back (/nf > Crafting & Market > Crafting > Skill-up Plan).
+- BiS: Bag Marks no longer repaint Bagnon item buttons that are not in an open bag window (/nf > BiS
+  List > Bag Marks).
 
 ## 1.6.2
 
