@@ -1,6 +1,58 @@
 # Changelog
 
-## Unreleased
+## 1.7.2
+
+### Added
+- Buffs & Consumables: Show in Battlegrounds for consumables, raid buffs and personal buffs, so you
+  can hide them in battlegrounds. Under Buffs & Consumables > Consumables, Raid Buffs and Personal
+  Buffs.
+- Dungeon Journal: Stratholme's optional bosses Crimson Hammersmith and Black Guard Swordsmith, with
+  their loot.
+- Dungeon Journal: quest tips for Lonebrow's Journal and An'she's Radiance.
+- Dungeon Journal: a dungeon with no quests gets the done check once you finish a run of it, and
+  Hide Completed Dungeons leaves it off the list (Dungeon Journal > Settings).
+- /nf way 45.2 67.8 places a waypoint at those coordinates on the map you are on, with an optional
+  name after them, and routes you there like clicking a map pin.
+- The Market: the Price Graph has a Watch List tab with every watched item, the ones at or under
+  your price first, so your watches show without the auction house open. Watched rows in Items,
+  Dropped and Rose also get the x to stop watching.
+
+### Changed
+- Stat Weights: new default weights simmed for 25 specs, healers included (BiS List, the scales on
+  its title bar).
+- On Chinese realms, Gear Score is your own only: other players' scores, Gear Score and BiS on Group
+  Finder cards, minimum scores, and BiS stars on the Inspect Panel are off, to follow the region's
+  new raid rules.
+
+### Fixed
+- Professions: a long recipe (an Enchanting recipe's item slot, its sellers, many reagents) scrolls
+  instead of drawing its reagents under Buy for and Add to List over Create.
+- Group Finder: players listed alone, your own listing and the Players / Groups need buttons get the
+  same square role and class icons as group rows, instead of the game's round ones.
+- Roll Bars: under Master Loot, an item the leader hands out no longer keeps its bar up for the
+  whole roll timer; it shows "Given to" that player.
+- Professions: Artisan Leatherworking points Alliance players to Drakk Stonehand in Aerie Peak, The
+  Hinterlands, instead of "No teacher recorded for your faction."
+- Professions: Instant Poison IV (and any recipe whose item has charges) shows the item's charges,
+  130, instead of 1,800.
+- Group Finder: no more "attempt to index local 'roles'" error when the game has no saved roles for
+  you yet.
+- Roll Bars: under someone else's Master Loot, a roll disappears as soon as you pick instead of
+  waiting in the stack.
+- Quest List: 38 quests show for the races, faction or spot QuestieDB now gives them, among them the
+  Alliance shamans' Call of Earth, Fire and Water, the racial Camping 101 and The Great Outdoors
+  quests, and Khan Jehn, Ravaging Ravagers and other quests that are the Horde's only.
+- Dungeon Journal: Stratholme, Krol'dok Stronghold and Dire Maul map pins moved to where those
+  bosses and quest givers stand, and Ezra Grimm, Malor the Zealous and Crimson Hammersmith have
+  pins.
+- Consumable Bars: Best Food and Best Drink now use Blessed Sunfruit and Blessed Sunfruit Juice from
+  the Argent Dawn.
+- The Market: with Full Window on, shift-clicking an item or its link searches for it in Buy, as it
+  does in Blizzard's auction house.
+- Quest List: with Quests on Minimap on, a quest giver or hand-in near you is no longer marked
+  twice; the game's own mark shows there, and ours further out.
+- Weapon Skills: Unarmed is listed, and shows as Equipped while you have no weapon in your main
+  hand.
 
 ## 1.7.1
 
