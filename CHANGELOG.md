@@ -1,6 +1,42 @@
 # Changelog
 
-## Unreleased
+## 1.8.0
+
+### Added
+- Consumable Timers (Buffs & Consumables > Consumables) keeps food, flask, elixir and scroll icons
+  on screen with their time left, in combat too.
+- Loot Feed: hover the Gold per Hour box for your session at auction and vendor prices, the money
+  you got and your most valuable items; Shift+Right-click it to pause or resume. Under QoL > Loot &
+  Items > Loot Feed, Gold per Hour Box.
+- Weapon Skills: druids see Feral Combat, shown as Equipped while you are in a form.
+- Group Finder: a Players tab lists who you grouped with lately; mark players Liked or Avoid with a
+  note, and see it on the group finder's rows, applicants and whispers (Group Finder side panel >
+  Players).
+- Group Finder: Hide players I marked Avoid filter, and an optional chat warning when an avoided
+  player joins your group (Group Finder side panel > Filters; Settings > Group Finder > Players).
+- Group Finder: Reply to Whispers While Listed sends your reply, with who you still need and your
+  loot rules, once to each player who whispers you, and Post Loot Rules sends your loot rules to
+  your group (Group Finder side panel > Your Group).
+- Training Planner: a quest-taught spell's tooltip says which zone its quest starts in for your
+  race, and clicking it puts a waypoint on the quest giver when Discovery is on (/nftraining, hover
+  or click a spell marked Quest).
+- Recipes to Learn, one list of every recipe you can still learn across all your professions,
+  grouped by how close each is, with where it comes from (turn it on in Options > Crafting & Market
+  > Crafting > Recipe Window, then click To Learn on the profession window).
+- Pet Abilities lists the abilities a hunter buys at a pet trainer by level in the Training
+  Planner's Spells tab, with what each costs at your trainer and which you know, read when you open
+  Beast Training or visit a pet trainer (Training Planner > Settings > On the Way > Pet Abilities).
+
+### Fixed
+- Flight Timer: The Sepulcher to Tarren Mill shows its real flight time, 1:14, before you have flown
+  it, and Journeys plans with it.
+- Journeys: flights in Mount Hyjal are planned at their real speed, so routes through Hyjal are
+  timed right.
+- Weapon masters' prices in the Training Planner's Weapon Skills panel now take 10% off only from
+  Honored with the master's city (Friendly pays full price), and Polearms cost 1 gold.
+- Group Finder: 10, 20 and 40-player listings count their open tank, healer and damage spots for
+  their size, so Open Spot For works on raids, and listing a raid sets Looking For to a raid (Group
+  Finder > Your Group).
 
 ## 1.7.2
 
