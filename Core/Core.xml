@@ -5,6 +5,7 @@
     <Script file="Profiles\Presets.lua"/>
     <Script file="Senders.lua"/>
     <Script file="Waypoint.lua"/>
+    <Script file="Integrations\Zygor\Waypoint.lua"/>
     <Frame name="NaowhForeverWaypointPreviewPinTemplate" mixin="NaowhForeverWaypointPreviewPinMixin" virtual="true">
         <Size x="30" y="30"/>
         <Layers>

@@ -162,6 +162,7 @@ ns.FEATURES = {
         waypoints = true,
         waypointRestedXP = false,
         waypointPolestar = false,
+        waypointZygor = false,
         waypointObjectives = false,
         waypointDownArrows = false,
     },

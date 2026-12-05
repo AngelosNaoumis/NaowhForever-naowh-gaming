@@ -970,26 +970,43 @@ local function RestedXPMissing()
     if not (loaded or _G.RXP) then return "RestedXP is not loaded" end
 end
 
-local function Following(key, missing)
-    return S.Get(key) and not missing()
+local function ZygorMissing()
+    if not ns.ZygorFollowable() then return "Zygor is not loaded" end
 end
 
-local function FollowGet(key)
-    return function() return S.Get(key) end
-end
+local GUIDES = {
+    { key = "waypointPolestar", missing = PolestarMissing, busy = "Follow Polestar is on" },
+    { key = "waypointRestedXP", missing = RestedXPMissing, busy = "Follow RestedXP is on" },
+    { key = "waypointZygor", missing = ZygorMissing, busy = "Follow Zygor is on" },
+}
 
-local function FollowSet(key, other)
-    return function(on)
-        if on then S.Set(other, false) end
-        S.Set(key, on)
+local function FollowRow(guide, label, help)
+    local key = guide.key
+    local function Why()
+        local missing = guide.missing()
+        if missing then return missing end
+        for _, other in ipairs(GUIDES) do
+            if other ~= guide and S.Get(other.key) and not other.missing() then return other.busy end
+        end
     end
-end
-
-local function MissingNote(key, missing)
-    return function()
-        local why = S.Get(key) and missing()
-        return why and ns.L(why) or nil
-    end
+    return {
+        key = key, label = label, help = help, toggle = true,
+        get = function() return S.Get(key) end,
+        set = function(on)
+            if on then
+                for _, other in ipairs(GUIDES) do
+                    if other ~= guide then S.Set(other.key, false) end
+                end
+            end
+            S.Set(key, on)
+        end,
+        needs = function() return S.Get(key) or not Why() end,
+        why = Why,
+        note = function()
+            local why = S.Get(key) and guide.missing()
+            return why and ns.L(why) or nil
+        end,
+    }
 end
 
 local function Summary(store)
@@ -998,24 +1015,11 @@ end
 
 local ROWS = {
     Settings.Group("Guide Addons"),
-    { key = "waypointPolestar", label = "Follow Polestar", toggle = true,
-      get = FollowGet("waypointPolestar"), set = FollowSet("waypointPolestar", "waypointRestedXP"),
-      needs = function()
-          return S.Get("waypointPolestar") or not (PolestarMissing() or Following("waypointRestedXP", RestedXPMissing))
-      end,
-      why = function() return PolestarMissing() or "Follow RestedXP is on" end,
-      note = MissingNote("waypointPolestar", PolestarMissing),
-      help = "Uses Polestar's guide target for the world pin." },
+    FollowRow(GUIDES[1], "Follow Polestar", "Uses Polestar's guide target for the world pin."),
     { key = "waypointPolestarStops", label = "Polestar's Next Stop", toggle = true, needs = "waypointPolestar",
       help = "Pins the stop Polestar's arrow points at first, such as the flight master, instead of the end of the trip." },
-    { key = "waypointRestedXP", label = "Follow RestedXP", toggle = true,
-      get = FollowGet("waypointRestedXP"), set = FollowSet("waypointRestedXP", "waypointPolestar"),
-      needs = function()
-          return S.Get("waypointRestedXP") or not (RestedXPMissing() or Following("waypointPolestar", PolestarMissing))
-      end,
-      why = function() return RestedXPMissing() or "Follow Polestar is on" end,
-      note = MissingNote("waypointRestedXP", RestedXPMissing),
-      help = "Uses your active RestedXP guide destination for the world pin." },
+    FollowRow(GUIDES[2], "Follow RestedXP", "Uses your active RestedXP guide destination for the world pin."),
+    FollowRow(GUIDES[3], "Follow Zygor", "Uses the destination Zygor's arrow points to for the world pin."),
     Settings.Group("Display"),
     { key = "waypointObjectives", label = "Quest Objectives", toggle = true,
       help = "Shows unfinished quest objectives above the destination." },
