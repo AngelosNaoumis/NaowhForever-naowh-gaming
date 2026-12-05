@@ -108,6 +108,39 @@ if ns.LOCALE ~= ENGLISH then
     C_AddOns.LoadAddOn(LOCALE_ADDON)
 end
 
+do
+    local waiting = {}
+
+    local function LoadFirst(t, key)
+        local entry = waiting[t] and waiting[t][key]
+        if not entry then return nil end
+        local loaded = C_AddOns.LoadAddOn(entry.addon)
+        for owner, keys in pairs(waiting) do
+            for k, e in pairs(keys) do
+                if e.addon == entry.addon then
+                    keys[k] = nil
+                    if not loaded or rawget(owner, k) == nil then rawset(owner, k, e.fallback) end
+                end
+            end
+            if next(keys) == nil then
+                waiting[owner] = nil
+                setmetatable(owner, nil)
+            end
+        end
+        return rawget(t, key)
+    end
+
+    local LAZY = { __index = LoadFirst }
+
+    function ns.LoadOnFirstUse(t, key, addon, fallback)
+        if not waiting[t] then
+            waiting[t] = {}
+            setmetatable(t, LAZY)
+        end
+        waiting[t][key] = { addon = addon, fallback = fallback }
+    end
+end
+
 local catalog = {}
 for key, text in pairs(_G.NaowhForeverLocale or {}) do
     if text ~= true then catalog[key] = text end
