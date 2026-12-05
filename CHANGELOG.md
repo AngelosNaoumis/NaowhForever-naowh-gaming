@@ -1,9 +1,45 @@
 # Changelog
 
-## Unreleased
+## 1.8.1
+
+### Added
+- Training Planner: with Pet Abilities on, a level's view and the search list pet abilities with
+  your class spells, and the level's total counts them (/nftraining, click a level or type in
+  Search).
+- Bulk Buy - Shift-click a vendor item to buy more than one stack (/nf > QoL > Loot & Items >
+  Vendors)
+- UI Clutter: Remove Drunk Blur turns off the blurry screen while you are drunk (/nf > Interface >
+  Declutter).
+- PT Sans font: pick it in any font setting, in Naowh Forever or another addon that uses shared
+  fonts.
+- Vendor Prices Only in the Professions Filter menu prices crafting profit at merchants alone, to
+  find crafts that sell to a vendor at a profit. /nf > Professions window > Filter (needs Crafting
+  Profit on).
+- Flight Point Reminder: Color Flight Masters on the Map shows learned flight masters green and
+  unlearned ones grey on the world map (/nf → QoL → Flights & Boats).
 
 ### Changed
 - Dungeon Journal: its data is updated to WoW Forever build 1.60.1.71309.
+- Blessings bar: in combat the class buttons keep counting down and turn red when a blessing runs
+  out, and a blessing you cast mid-fight shows straight away (/nf > Blessings).
+- Recipe, BiS List and skinning data load the first time something needs them, instead of at every
+  login.
+
+### Fixed
+- Roll Bars: after you pick Need or Greed, the roll's result row stays until the roll ends, so you
+  still see the rolls of players who pick later.
+- Buff Reminders: a flask, elixir or other consumable you use in combat clears its reminder straight
+  away instead of after combat (/nf > Buff Reminders).
+- Professions: poison reagents such as Dust of Decay count as vendor items, so the Shopping List
+  buys them at the poison vendor instead of listing them for the auction house.
+- The Market: Upgrades uses TSM's or Auctionator's prices when TSM Prices or Auctionator Prices is
+  on, the same as tooltips (/nf > The Market > Buy > Upgrades).
+- Boat timers: the Southshore - Auberdine boat's countdown no longer drifts behind the ship over a
+  few days.
+- The Market: clicking an item on the Buy tab's Watch List beside Blizzard's auction house now
+  searches for it there, so you can buy it without typing its name.
+- Buff Reminders: a raid buff no longer reminds you about someone whose scroll of that stat is
+  stronger than the rank you can cast.
 
 ## 1.8.0
 
