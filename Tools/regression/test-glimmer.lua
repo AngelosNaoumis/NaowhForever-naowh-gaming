@@ -459,7 +459,11 @@ do
     function other:IsVisible() return false end
     function other:GetChildren() return alternate end
     log.game.loaded.Platynator = true
-    function log.game.plate:GetChildren() return layout, other end
+    local scans = 0
+    function log.game.plate:GetChildren()
+        scans = scans + 1
+        return layout, other
+    end
     log.Fire("PLAYER_SOFT_INTERACT_CHANGED", "z", "y")
     check("Platynator stays unchanged by default", bar.alpha == 0.7 and hp.alpha == 1 and level.alpha == 0.5
         and arrows.alpha == 0.8 and elite.alpha == 1)
@@ -473,7 +477,10 @@ do
     bar:SetAlpha(1)
     Watch.OnUpdate(Watch, 0)
     check("a late plate setup cannot leave the bar visible", bar.alpha == 0)
+    bar:SetAlpha(1)
+    local beforeTarget = scans
     log.Fire("PLAYER_TARGET_CHANGED")
+    check("targeting hides a redrawn bar immediately without a layout scan", bar.alpha == 0 and scans == beforeTarget)
     alternate:SetAlpha(1)
     Watch.OnUpdate(Watch, 0)
     check("a target redraw is covered before rendering", alternate.alpha == 0)
@@ -513,6 +520,19 @@ do
     log.Fire("PLAYER_SOFT_INTERACT_CHANGED")
     check("the highlight takes over the returning plate", bar.alpha == 0 and Lit(log))
     log.Fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    scans = 0
+    local cog = log.game.plate.UnitFrame.SoftTargetFrame
+    local setScale = cog.SetScale
+    function cog:SetScale(scale) setScale(self, scale); bar:SetAlpha(1) end
+    log.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    cog.SetScale = setScale
+    check("a giver returning with its cursor ready needs one scan", scans == 1 and bar.alpha == 0 and Lit(log))
+    bar:SetAlpha(1)
+    Watch.OnUpdate(Watch, 0)
+    check("the next frame still catches a late redraw", scans == 2 and bar.alpha == 0)
+    Watch.OnUpdate(Watch, 0.016)
+    check("an unchanged plate needs no further scans", scans == 2)
+    log.Fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
     log.game.cursor = nil
     log.Fire("NAME_PLATE_UNIT_ADDED", "nameplate9")
     log.now = log.now + 0.71
@@ -550,6 +570,63 @@ do
     check("Platynator gets its original opacity back", bar.alpha == 0.7 and hp.alpha == 1 and level.alpha == 0.5
         and arrows.alpha == 0.8 and elite.alpha == 1)
     log.game.loaded.Platynator, log.game.plate.GetChildren = nil, nil
+end
+do
+    local r = Session({ enabled = true, giver = true, giverHideBar = true }, { loaded = { Platynator = true } })
+    local function GiverPlate()
+        local p, bar, layout = Plate(r), Widget(r), Widget(r)
+        p.UnitFrame.HealthBarsContainer, p.UnitFrame.LevelFrame, p.UnitFrame.PlayerLevelDiffFrame = Widget(r), Widget(r), Widget(r)
+        function p.UnitFrame.HealthBarsContainer:GetAlpha() return self.alpha end
+        bar.kind, bar.details, bar.alpha = "bars", { kind = "health" }, 1
+        function bar:GetAlpha() return self.alpha end
+        function layout:GetChildren() return bar end
+        function p:GetChildren() return layout end
+        return p, bar
+    end
+    r.Login()
+    local first, bar = GiverPlate()
+    r.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check("an empty interaction target needs no giver retry", #r.timers == 0)
+    r.RunTimers()
+    r.game.guid, r.game.object = GUID(999999), true
+    r.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check("an unrelated game object needs no giver retry", #r.timers == 0)
+    r.RunTimers()
+    r.game.guid, r.game.object = "Creature-0-1-2-3-4-5", false
+    r.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check("a creature still gets a retry before its plate arrives", #r.timers == 1)
+    r.RunTimers()
+    r.game.guid, r.game.object, r.game.plate = "Creature-0-1-2-3-4-5", false, first
+    r.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    r.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    check("overlapping cursor and plate events queue one retry", #r.timers == 1)
+    r.game.cursor = "Cursor_QuestTurnIn_Unable"
+    r.RunTimers()
+    check("a late out-of-reach quest cursor lights the giver without moving closer",
+        Lit(r) and bar.alpha == 0 and first.UnitFrame.HealthBarsContainer.alpha == 0)
+    local second, other = GiverPlate()
+    r.game.plate = second
+    r.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    r.RunTimers()
+    check("the new plate takes over when the soft unit stays the same",
+        Lit(r) and other.alpha == 0 and bar.alpha == 1 and second.UnitFrame.HealthBarsContainer.alpha == 0)
+    r.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    second.UnitFrame.HealthBarsContainer:SetAlpha(1)
+    other:SetAlpha(1)
+    r.RunTimers()
+    check("a late reset of both bars on the same plate is repaired",
+        other.alpha == 0 and second.UnitFrame.HealthBarsContainer.alpha == 0)
+    check("range recovery does not repeat", #r.timers == 0)
+    r.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    r.game.combat = true
+    r.Fire("PLAYER_REGEN_DISABLED")
+    r.RunTimers()
+    check("a pending range check cannot hide bars in combat", other.alpha == 1 and not Lit(r))
+    r.game.combat = false
+    r.Set("hideLocked", true)
+    r.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    r.RunTimers()
+    check("the range check respects the locked filter", other.alpha == 1 and not Lit(r))
 end
 log.Set("giverHideBar", true)
 check("Hide Health Bar and Level: the bar and both level frames go, the name stays",

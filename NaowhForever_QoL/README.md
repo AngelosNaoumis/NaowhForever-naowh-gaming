@@ -2618,6 +2618,10 @@ NaowhForever_QoL/
   again after a target change. When the game removes a plate, Glimmer restores it immediately for reuse.
   If the same giver returns within 700 ms, a matching unit GUID lets Glimmer hide the bar before the
   quest cursor returns.
+- At maximum interaction range, the quest cursor can appear after the nameplate. Glimmer checks again
+  after 150 ms so the player need not move closer. Overlapping events share one pending check.
+  When the giver and cursor return together, Glimmer reuses the parts it found during that event and
+  still checks the next frame for a late redraw.
 - Corpses with Loot (`corpse`, off by default) lights a corpse that still has loot for you: the soft target is
   dead (`UnitIsDead`) and `CanLootUnit` on its GUID says it has loot and that you may take it. Loot that is
   someone else's leaves it dark. With the option off, no unit is read as a corpse.
