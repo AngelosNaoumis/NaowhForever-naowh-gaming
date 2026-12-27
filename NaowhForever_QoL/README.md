@@ -2613,6 +2613,11 @@ NaowhForever_QoL/
   fades those parts and the elite marker and target arrows that would otherwise float beside the missing bar.
   It matches parts by role because profiles can reorder them. It leaves the name alone and restores each
   part's previous opacity when the highlight ends.
+- Clicking a giver or turning the camera can briefly clear the interaction target. Glimmer waits up to
+  700 ms before restoring the bar in that case. It prepares both Platynator layouts and checks the plate
+  again after a target change. When the game removes a plate, Glimmer restores it immediately for reuse.
+  If the same giver returns within 700 ms, a matching unit GUID lets Glimmer hide the bar before the
+  quest cursor returns.
 - Corpses with Loot (`corpse`, off by default) lights a corpse that still has loot for you: the soft target is
   dead (`UnitIsDead`) and `CanLootUnit` on its GUID says it has loot and that you may take it. Loot that is
   someone else's leaves it dark. With the option off, no unit is read as a corpse.

@@ -39,7 +39,10 @@ local function Placement(category)
     return "object"
 end
 
+local PLATYNATOR_GIVER_HOLD = 0.7
 local hiddenParts = {}
+local refreshPlate, releaseAt
+local giverGUID, returnUntil, returnPlate
 
 local function HidePlatynatorPart(part)
     local kind = part.kind
@@ -55,17 +58,23 @@ local function HidePlatynatorPart(part)
     local alpha = part:GetAlpha()
     if Plain(alpha) and type(alpha) == "number" and alpha > 0 then
         part:SetAlpha(0)
-        hiddenParts[part] = alpha
+        hiddenParts[part] = hiddenParts[part] or alpha
     end
 end
 
 local function HideLayout(layout)
-    local visible = layout:IsVisible()
-    if not Plain(visible) or not visible then return end
     for _, part in ipairs({ layout:GetChildren() }) do pcall(HidePlatynatorPart, part) end
 end
 
+local function HidePlatynator(to)
+    for _, layout in ipairs({ to:GetChildren() }) do pcall(HideLayout, layout) end
+end
+
 local function ShowBar()
+    if refreshPlate ~= nil then
+        events:UnregisterEvent("PLAYER_TARGET_CHANGED")
+        refreshPlate, releaseAt = nil, nil
+    end
     for part, alpha in pairs(hiddenParts) do
         pcall(part.SetAlpha, part, alpha)
         hiddenParts[part] = nil
@@ -82,14 +91,32 @@ local function HideBar(to)
     for _, name in ipairs(BAR_PARTS) do unitFrame[name]:SetAlpha(0) end
 end
 
-local function Release()
-    if not plate then return end
+local function Release(plateRemoved)
+    if plateRemoved and giverGUID then
+        returnUntil = returnUntil or GetTime() + PLATYNATOR_GIVER_HOLD
+    else
+        giverGUID, returnUntil = nil, nil
+    end
+    if not plate and not returnPlate then return end
+    returnPlate = nil
     ShowBar()
     fx:Hide()
     fx:ClearAllPoints()
     fx:SetParent(nil)
     watch:Hide()
     plate, shown, shownPlacement = nil, nil, nil
+end
+
+local function ReturningGiver(unit)
+    if GetTime() >= returnUntil or Paused() then return Release() end
+    local guid = UnitGUID(unit)
+    if not Plain(guid) or guid ~= giverGUID then return end
+    local to = GetNamePlateForUnit(unit)
+    if not Plain(to) or not to then return end
+    returnPlate = to
+    HidePlatynator(to)
+    if refreshPlate == nil then refreshPlate = true end
+    watch:Show()
 end
 
 local function FreeCog()
@@ -162,7 +189,11 @@ local function Attach(to, info)
     local hideGiver = giver and S.Get("giverHideBar")
     if info.category == "corpse" or hideGiver then HideBar(to) end
     if hideGiver and C_AddOns.IsAddOnLoaded("Platynator") then
-        for _, layout in ipairs({ to:GetChildren() }) do pcall(HideLayout, layout) end
+        local guid = UnitGUID(UNIT)
+        giverGUID = Plain(guid) and guid or nil
+        HidePlatynator(to)
+        events:RegisterEvent("PLAYER_TARGET_CHANGED")
+        refreshPlate = true
     end
     line:ClearAllPoints()
     line:SetPoint("TOP", to, "BOTTOM", 0, St.LINE_Y)
@@ -174,6 +205,14 @@ local function Attach(to, info)
     watch:Show()
 end
 
+local function HoldGiver(to)
+    if refreshPlate == nil or not Plain(to) or (to and to ~= plate) then return false end
+    if not releaseAt then
+        releaseAt = GetTime() + PLATYNATOR_GIVER_HOLD
+    end
+    return GetTime() < releaseAt
+end
+
 local function Evaluate()
     if not G.Lighting() then return Release() end
     if Paused() then
@@ -183,14 +222,28 @@ local function Evaluate()
     local info = Target.Read(UNIT, read)
     local wanted = info and Target.Wanted(info.category) and not (info.locked and S.Get("hideLocked"))
     if not wanted then
+        if not info and returnUntil and GetTime() < returnUntil then
+            local to = GetNamePlateForUnit(UNIT)
+            if Plain(to) and (not to or to == returnPlate) then return end
+        end
+        if not info and plate and refreshPlate ~= nil and HoldGiver(GetNamePlateForUnit(UNIT)) then return end
         CVars.SetPlate(not S.Get("onlyHighlighted"))
         return Release()
     end
     CVars.SetPlate(true)
     local to = GetNamePlateForUnit(UNIT)
+    if info.category == "giver" and Plain(to) and not to then
+        if returnUntil and GetTime() < returnUntil then return end
+        if plate and HoldGiver(to) then return end
+    end
     if not (to and Plain(to)) then return Release() end
-    if to ~= plate or Placement(info.category) ~= shownPlacement then Release() end
+    if returnPlate == to and info.category == "giver" then
+        returnPlate, returnUntil = nil, nil
+    elseif to ~= plate or Placement(info.category) ~= shownPlacement then
+        Release()
+    end
     if plate then
+        releaseAt = nil
         shown = info
         Paint(info)
     else
@@ -199,6 +252,22 @@ local function Evaluate()
 end
 
 local function Watch(_, elapsed)
+    if returnPlate then
+        if GetTime() >= returnUntil or InCombatLockdown() then return Release() end
+        if refreshPlate then
+            refreshPlate = false
+            HidePlatynator(returnPlate)
+        end
+        return
+    end
+    if releaseAt then
+        if GetTime() >= releaseAt then Evaluate() end
+        return
+    end
+    if refreshPlate then
+        refreshPlate = false
+        if not InCombatLockdown() and GetNamePlateForUnit(UNIT) == plate then HidePlatynator(plate) end
+    end
     watch.since = (watch.since or 0) + elapsed
     if watch.since < C.STATE_CHECK then return end
     watch.since = 0
@@ -220,17 +289,27 @@ local function OnEvent(_, event, unit)
     if event == "PLAYER_REGEN_DISABLED" then
         CVars.SetPlate(false)
         Release()
+    elseif event == "PLAYER_TARGET_CHANGED" then
+        refreshPlate = true
     elseif event == "NAME_PLATE_UNIT_ADDED" then
+        if returnUntil and not returnPlate then ReturningGiver(unit) end
         local soft = UnitIsUnit(unit, UNIT)
-        if Plain(soft) and soft then SizeCog() end
+        if Plain(soft) and soft then
+            SizeCog()
+            if refreshPlate ~= nil then refreshPlate = true end
+        end
         if not plate and not (Plain(soft) and not soft) then Evaluate() end
     elseif event == "NAME_PLATE_UNIT_REMOVED" then
         local gone = GetNamePlateForUnit(unit)
-        if plate and gone == plate then Release() end
+        if gone and (gone == plate or gone == returnPlate) then Release(true) end
         if cogPlate and gone == cogPlate then FreeCog() end
     elseif event == "PLAYER_SOFT_INTERACT_CHANGED" then
         SizeCog()
-        Release()
+        if refreshPlate ~= nil then
+            refreshPlate = true
+        elseif not returnUntil then
+            Release()
+        end
         Evaluate()
     elseif event == "QUEST_LOG_UPDATE" or event == "SKILL_LINES_CHANGED" then
         if plate then Evaluate() end
