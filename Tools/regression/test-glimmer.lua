@@ -441,6 +441,36 @@ check("a quest giver's plate keeps its bar and level by default",
     unitFrame.HealthBarsContainer.alpha == nil and unitFrame.LevelFrame.alpha == nil
     and unitFrame.PlayerLevelDiffFrame.alpha == nil)
 check("and the effect sits at the usual height", Lit(log).point[5] == -40)
+do
+    local function Part(kind, role, alpha)
+        local part = Widget(log)
+        part.kind, part.details, part.alpha = kind, { kind = role }, alpha
+        function part:GetAlpha() return self.alpha end
+        return part
+    end
+    local bar, hp, level = Part("bars", "health", 0.7), Part("texts", "health", 1), Part("texts", "level", 0.5)
+    local name, cast, quest = Part("texts", "creatureName", 1), Part("bars", "cast", 1), Part("markers", "quest", 1)
+    local raid, elite = Part("markers", "raid", 1), Part("markers", "elite", 1)
+    local arrows, focus = Part("highlights", "target", 0.8), Part("highlights", "focus", 1)
+    local layout = Widget(log)
+    function layout:IsVisible() return true end
+    function layout:GetChildren() return name, level, cast, quest, hp, bar, raid, elite, arrows, focus end
+    log.game.loaded.Platynator = true
+    function log.game.plate:GetChildren() return layout end
+    log.Fire("PLAYER_SOFT_INTERACT_CHANGED", "z", "y")
+    check("Platynator stays unchanged by default", bar.alpha == 0.7 and hp.alpha == 1 and level.alpha == 0.5
+        and arrows.alpha == 0.8 and elite.alpha == 1)
+    log.Set("giverHideBar", true)
+    check("Platynator hides health, health text and level regardless of order",
+        bar.alpha == 0 and hp.alpha == 0 and level.alpha == 0)
+    check("the elite marker and target arrows fade with the bar", elite.alpha == 0 and arrows.alpha == 0)
+    check("the name and unrelated parts stay", name.alpha == 1 and cast.alpha == 1 and raid.alpha == 1
+        and quest.alpha == 1 and focus.alpha == 1)
+    log.Set("giverHideBar", false)
+    check("Platynator gets its original opacity back", bar.alpha == 0.7 and hp.alpha == 1 and level.alpha == 0.5
+        and arrows.alpha == 0.8 and elite.alpha == 1)
+    log.game.loaded.Platynator, log.game.plate.GetChildren = nil, nil
+end
 log.Set("giverHideBar", true)
 check("Hide Health Bar and Level: the bar and both level frames go, the name stays",
     unitFrame.HealthBarsContainer.alpha == 0 and unitFrame.LevelFrame.alpha == 0

@@ -39,7 +39,37 @@ local function Placement(category)
     return "object"
 end
 
+local hiddenParts = {}
+
+local function HidePlatynatorPart(part)
+    local kind = part.kind
+    if not Plain(kind) then return end
+    local details = part.details
+    if not Plain(details) or type(details) ~= "table" then return end
+    local role = details.kind
+    if not Plain(role) then return end
+    local hide = (kind == "bars" and role == "health") or (kind == "texts" and (role == "health" or role == "level"))
+        or (kind == "markers" and role == "elite")
+        or (kind == "highlights" and role == "target")
+    if not hide then return end
+    local alpha = part:GetAlpha()
+    if Plain(alpha) and type(alpha) == "number" and alpha > 0 then
+        part:SetAlpha(0)
+        hiddenParts[part] = alpha
+    end
+end
+
+local function HideLayout(layout)
+    local visible = layout:IsVisible()
+    if not Plain(visible) or not visible then return end
+    for _, part in ipairs({ layout:GetChildren() }) do pcall(HidePlatynatorPart, part) end
+end
+
 local function ShowBar()
+    for part, alpha in pairs(hiddenParts) do
+        pcall(part.SetAlpha, part, alpha)
+        hiddenParts[part] = nil
+    end
     if not barOwner then return end
     for _, name in ipairs(BAR_PARTS) do barOwner[name]:SetAlpha(1) end
     barOwner = nil
@@ -129,7 +159,11 @@ local function Attach(to, info)
         y = St.BOBBER_Y
     end
     fx:SetPoint("CENTER", to, "CENTER", 0, y)
-    if info.category == "corpse" or (giver and S.Get("giverHideBar")) then HideBar(to) end
+    local hideGiver = giver and S.Get("giverHideBar")
+    if info.category == "corpse" or hideGiver then HideBar(to) end
+    if hideGiver and C_AddOns.IsAddOnLoaded("Platynator") then
+        for _, layout in ipairs({ to:GetChildren() }) do pcall(HideLayout, layout) end
+    end
     line:ClearAllPoints()
     line:SetPoint("TOP", to, "BOTTOM", 0, St.LINE_Y)
     plate, shown, shownPlacement = to, info, Placement(info.category)

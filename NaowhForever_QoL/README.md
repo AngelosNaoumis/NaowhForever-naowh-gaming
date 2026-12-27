@@ -2609,6 +2609,10 @@ NaowhForever_QoL/
   when the effect is released. Effect Height (`giverOffset`, pixels, 0 by default) moves a giver's effect from the
   same anchor an object's uses, since a plate over a creature's head sits at a different height than one over an
   object. Both apply on the next frame, like the other settings.
+- Platynator draws its own health bar, health text and level. With Hide Health Bar and Level on, Glimmer
+  fades those parts and the elite marker and target arrows that would otherwise float beside the missing bar.
+  It matches parts by role because profiles can reorder them. It leaves the name alone and restores each
+  part's previous opacity when the highlight ends.
 - Corpses with Loot (`corpse`, off by default) lights a corpse that still has loot for you: the soft target is
   dead (`UnitIsDead`) and `CanLootUnit` on its GUID says it has loot and that you may take it. Loot that is
   someone else's leaves it dark. With the option off, no unit is read as a corpse.
