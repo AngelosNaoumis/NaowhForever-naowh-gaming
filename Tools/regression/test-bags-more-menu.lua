@@ -11,6 +11,7 @@ local function noop() end
 local values = { categories = true, combineStacks = false, foldEmpty = true, splitSets = false, reagentSection = true }
 local opened, root = {}, nil
 local shared, own = {}, { type = {}, bags = { "b1", "b2" } }
+local itemMenu
 
 local function Row(kind, text, isOn, click)
     local row = { kind = kind, text = text, isOn = isOn, click = click }
@@ -40,7 +41,7 @@ local B = {
         Paste = function(kind) shared[#shared + 1] = "paste " .. (kind or "type") end },
     RuleEditor = { Type = function(id) opened[#opened + 1] = "type:" .. tostring(id) end,
         Bag = function(kind, id) opened[#opened + 1] = kind .. ":" .. tostring(id) end },
-    Lock = {}, Button = { OnMenu = noop },
+    Lock = {}, Button = { OnMenu = function(fn) itemMenu = fn end },
 }
 local ns = { Bags = B, L = function(text) return text end }
 setfenv(assert(loadfile("NaowhForever_Bags/UI/Menus.lua")), setmetatable({ _G = { NaowhForever = ns } }, { __index = _G }))()
@@ -120,5 +121,20 @@ for name, key in pairs({ Characters = "showCharacters", ["By Type"] = "showView"
     header.inside[name].click()
     check(name .. " flips it", values[key] == not was)
 end
+
+local following = {}
+B.Window = { Tracks = function(id) return following[id] == true end, Track = function(id, on) following[id] = on end }
+B.Lock.Is, B.Lock.Pinned = noop, noop
+B.Sections.Of, B.Sections.PinOf, B.Sections.Ordered = noop, noop, function() return {} end
+ns.ContextMenu = function(owner, build) build(owner, Root) end
+root, values.categories = {}, false
+itemMenu({ facts = { id = 118, link = "Potion" }, GetParent = function() return { GetID = noop } end, GetID = noop })
+local track
+for _, row in ipairs(root) do if row.text == "Track Beside Gold" then track = row end end
+check("an item's menu can track it", track and not track.isOn())
+track.click()
+check("and shows that it does", following[118] and track.isOn())
+track.click()
+check("and stops it", not following[118])
 
 print("PASS bags more menu (" .. checks .. " checks)")
