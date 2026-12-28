@@ -6,7 +6,7 @@
 -- Sort section's items where they are and sorts the rest, for the bags and the bank, and sorts a section with it
 -- off; Undo restores around those slots; with no sections By Bag lays out as one grid, as before, in both windows;
 -- a profile with the old bagSplits saved still loads; and the bank window follows a bag that changes size and ends a
--- sort in bag order.
+-- sort in bag order; and with Combine Stacks on, every layout shows a stackable item once with its total.
 -- Run from the repo root: lua Tools/regression/test-bag-sections.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -163,7 +163,8 @@ function B.Items.Facts(bag, slot)
     if not id then return nil end
     local item = ITEMS[id]
     return { id = id, count = bags[bag][slot].count, name = item.name:lower(), classID = item.class,
-        quality = item.quality, type = "" }
+        quality = item.quality, type = "",
+        stack = item.stack }
 end
 function B.Items.Fresh(f) return f end
 local setReads = 0
@@ -174,6 +175,7 @@ function B.Items.QuestsChanged() questChanges = questChanges + 1 end
 Load("NaowhForever_Bags/Rules/Categories.lua")
 Load("NaowhForever_Bags/Rules/Sections.lua")
 Load("NaowhForever_Bags/Rules/Sorter.lua")
+Load("NaowhForever_Bags/Rules/Haul.lua")
 local Cat, Sec, Sorter = B.Categories, B.Sections, B.Sorter
 
 Check("an old profile with bagSplits saved loads, with no sections", not Sec.Any("bags") and not Sec.Any("bank"))
@@ -293,7 +295,7 @@ local buttons = {}
 local STEP, GAP = 41, 4
 B.Themes = { Header = function() return { r = 1, g = 1, b = 1 } end }
 local Dropped, taking
-B.Button = { Free = function() end, OnDrop = function(fn) Dropped = fn end }
+B.Button = { Free = function() end, Held = function() end, OnDrop = function(fn) Dropped = fn end }
 function B.Button.Take()
     local from = taking
     taking = nil
@@ -322,6 +324,8 @@ function B.Grid.Slot(bag, slot)
     if not button then
         button = NewFrame()
         button.bag, button.slot = bag, slot
+        function button.GetParent() return { GetID = function() return bag end } end
+        function button.GetID() return slot end
         buttons[bag][slot] = button
     end
     return button
@@ -797,5 +801,226 @@ settle()
 Flush()
 Check("and so does the game's sort", InBagOrder())
 values.sorter, values.fillTopDown, values.categories = nil, nil, nil
+
+-- Combine Stacks: By Type shows a stackable item once, on its first stack, with the count of all its stacks.
+local totals = {}
+B.Button.Total = function(button, n) totals[button] = n end
+Reset({ [0] = 6 })
+Put(0, 1, 118, 5); Put(0, 2, 2488); Put(0, 3, 118, 2); Put(0, 4, 2488); Put(0, 5, 2447, 20)
+local typed = Layout.New(NewFrame(), "bags")
+local function Tiles(combine)
+    env.wipe(totals)
+    Layout.Reset(typed)
+    Layout.Categories(typed, { 0 }, 10, C.PAD, nil, nil, combine)
+    Layout.Done(typed)
+    local shown = {}
+    for _, button in ipairs(Layout.Placed(typed)) do
+        if button.facts then shown[#shown + 1] = button end
+    end
+    return shown
+end
+Check("with Combine Stacks off every stack has its own tile", #Tiles(false) == 5 and next(totals) == nil)
+local shown = Tiles(true)
+local potionTile = buttons[0][1]
+Check("on, two stacks of an item show as one tile with their total", #shown == 4 and totals[potionTile] == 7
+    and potionTile.stamp == typed.stamp and buttons[0][3].stamp ~= typed.stamp)
+Check("items that don't stack keep a tile each", buttons[0][2].stamp == typed.stamp
+    and buttons[0][4].stamp == typed.stamp)
+Check("a single stack shows its own count", totals[buttons[0][5]] == 20)
+Put(0, 1, nil)
+Tiles(true)
+Check("when the first stack is used up the next one takes its place", buttons[0][3].stamp == typed.stamp
+    and totals[buttons[0][3]] == 2)
+
+Put(0, 1, 118, 5)
+local bagged = Layout.New(NewFrame(), "bags")
+local function Slots(how)
+    env.wipe(totals)
+    Layout.Reset(bagged)
+    if how == "plain" then
+        Layout.Plain(bagged, { 0 }, 10, C.PAD, 0, nil, true)
+    else
+        Layout.ByBag(bagged, { 0 }, 10, C.PAD, nil, nil, true)
+    end
+    Layout.Done(bagged)
+    return buttons[0][3].stamp ~= bagged.stamp and not buttons[0][3]:IsShown() and totals[buttons[0][1]] == 7
+end
+Check("in By Bag, two stacks of an item show as one tile with their total", Slots("bybag"))
+Check("the empty slot after them still has its tile", buttons[0][6].stamp == bagged.stamp)
+Check("and so does a single bag's view", Slots("plain"))
+
+-- With sections, a combined item dragged to an empty slot in the main grid shows in that slot, not at the end.
+Reset({ [0] = 6 })
+Put(0, 1, 2447, 5); Put(0, 2, 2447, 2); Put(0, 3, 2488); Put(0, 5, 4865, 1)
+local pinned = Sec.Add("bags", "Herbs", "")
+Sec.Pin("bags", 2447, pinned)
+local steady = Layout.New(NewFrame(), "bags")
+local function Steady()
+    env.wipe(totals)
+    Layout.Reset(steady)
+    Layout.ByBag(steady, { 0 }, 4, C.PAD, nil, nil, true)
+    Layout.Done(steady)
+end
+Steady()
+local function Col(slot)
+    local button, first = buttons[0][slot], buttons[0][3]
+    return button.y == first.y and (button.x - first.x) / STEP
+end
+Dropped(buttons[0][1], buttons[0][4])
+Put(0, 4, 2447, 5); Put(0, 1, nil)
+Steady()
+Check("a combined item dragged to an empty slot shows in that slot", buttons[0][4].stamp == steady.stamp
+    and Col(4) == 1 and totals[buttons[0][4]] == 7)
+Check("and its other stack stays hidden", not buttons[0][2]:IsShown())
+Put(0, 4, 4865, 1); Put(0, 5, 2447, 5)
+Steady()
+Check("swapped with the last item, the two trade places", Col(4) == 1 and Col(5) == 2
+    and totals[buttons[0][5]] == 7 and buttons[0][4].facts.id == 4865)
+Sec.Remove("bags", pinned)
+
+-- A split dropped in another slot leaves the tile where it was, and the tile then goes where it is dragged.
+for _, named in ipairs({ false, true }) do
+    local how = named and ", with sections" or ""
+    local other = named and Sec.Add("bags", "Other", "")
+    Reset({ [0] = 6 })
+    Put(0, 3, 118, 10)
+    local view = Layout.New(NewFrame(), "bags")
+    local function Tile()
+        env.wipe(totals)
+        Layout.Reset(view)
+        Layout.ByBag(view, { 0 }, 6, C.PAD, nil, nil, true)
+        Layout.Done(view)
+        local at
+        for slot = 1, 6 do
+            local b = buttons[0][slot]
+            if b.facts and b.facts.id == 118 and b.stamp == view.stamp then at = at and "two tiles" or slot end
+        end
+        return at, at and totals[buttons[0][at]]
+    end
+    local function Drag(from, to)
+        Dropped(buttons[0][from], buttons[0][to])
+        local at = Tile()
+        Check("the tile waits for the bags to show the move" .. how, at == from)
+        bags[0][from], bags[0][to] = bags[0][to], bags[0][from]
+        return Tile()
+    end
+    Tile()
+    for _, split in ipairs({ 1, 5 }) do
+        Put(0, 3, 118, 7); Put(0, split, 118, 3)
+        local at, total = Tile()
+        Check("a split in slot " .. split .. " leaves the tile in place" .. how, at == 3 and total == 10)
+        Put(0, 3, 118, 10); Put(0, split, nil)
+        Tile()
+    end
+    Put(0, 3, 118, 7); Put(0, 5, 118, 3)
+    Tile()
+    for _, move in ipairs({ { 3, 6 }, { 6, 1 }, { 1, 4 } }) do
+        local at, total = Drag(move[1], move[2])
+        Check("dragged to slot " .. move[2] .. " the tile shows there" .. how, at == move[2] and total == 10)
+    end
+    Put(0, 2, 2447, 5); Put(0, 6, 2447, 1)
+    Layout.Forget(view)
+    Tile()
+    local at, total = Drag(4, 2)
+    Check("swapped with another combined item, both trade places" .. how, at == 2 and total == 10
+        and buttons[0][4].stamp == view.stamp and totals[buttons[0][4]] == 6)
+    Put(0, 2, nil)
+    at, total = Tile()
+    Check("when its stack is used up the next one shows" .. how, at == 5 and total == 3)
+    if other then Sec.Remove("bags", other) end
+end
+
+-- A tile moves off a stack that is locked, in a mail or a trade, and stays on one that is only being moved.
+Reset({ [0] = 8 })
+Put(0, 1, 2488); Put(0, 2, 118, 5); Put(0, 4, 118, 4); Put(0, 5, 2447, 20); Put(0, 6, 118, 3)
+local mail = Layout.New(NewFrame(), "bags")
+local byType = false
+local function Lock(...)
+    for slot = 1, 8 do if buttons[0][slot] then buttons[0][slot].busy = false end end
+    for _, slot in ipairs({ ... }) do buttons[0][slot].busy = true end
+end
+local function Tile()
+    env.wipe(totals)
+    Layout.Reset(mail)
+    if byType then
+        Layout.Categories(mail, { 0 }, 8, C.PAD, nil, nil, true)
+    else
+        Layout.ByBag(mail, { 0 }, 8, C.PAD, nil, nil, true)
+    end
+    Layout.Done(mail)
+    local at
+    for slot = 1, 8 do
+        local b = buttons[0][slot]
+        if b.facts and b.facts.id == 118 and b.stamp == mail.stamp then at = at and "two tiles" or slot end
+    end
+    return at, at and totals[buttons[0][at]], at and buttons[0][at]
+end
+for _, flag in ipairs({ false, true }) do
+    byType = flag
+    local how = byType and " (By Type)" or " (By Bag)"
+    Layout.Forget(mail)
+    Lock()
+    local at, total, tile = Tile()
+    local x, y = tile.x, tile.y
+    Check("the tile starts on the first stack" .. how, at == 2 and total == 12)
+    Lock(2)
+    at, total, tile = Tile()
+    Check("that stack attached, the tile is the next one" .. how, at == 4 and total == 12)
+    Check("in the same place, so another click attaches that" .. how, tile.x == x and tile.y == y)
+    Lock(2, 4)
+    at, total, tile = Tile()
+    Check("and then the third" .. how, at == 6 and total == 12 and tile.x == x and tile.y == y and not buttons[0][2]:IsShown())
+    Lock(2, 4, 6)
+    Check("with all of them attached it stays" .. how, Tile() == 6)
+    Lock()
+    Check("taken out again, it is back on its own stack" .. how, Tile() == 2)
+
+    cursor = { id = 118 }
+    Lock(2)
+    Check("a stack picked up keeps its tile" .. how, Tile() == 2)
+    cursor = nil
+    Check("dropped in a mail, the tile moves on" .. how, Tile() == 4)
+    cursor = { id = 118 }
+    Lock(2, 4)
+    Check("and that one keeps it while picked up" .. how, Tile() == 4)
+    cursor = nil
+    Lock()
+    Tile()
+
+    Dropped(buttons[0][2], buttons[0][4])
+    Lock(2, 4)
+    Check("on its way to another slot, the tile waits" .. how, Tile() == 2)
+    Lock()
+    Tile()
+    Lock(2)
+    Check("a move that came to nothing doesn't hold it later" .. how, Tile() == 4)
+    Lock()
+
+    Lock(2)
+    Tile()
+    Put(0, 2, nil)
+    Lock()
+    at, total = Tile()
+    Check("once its stack is sent, the tile stays on the one it moved to" .. how, at == 4 and total == 7)
+    Put(0, 2, 118, 5)
+    Layout.Rerank(mail)
+    Check("closing and opening the bags keeps it there" .. how, Tile() == 4)
+    Layout.Forget(mail)
+    Check("a sort starts over" .. how, Tile() == 2)
+
+    local seen = {}
+    Layout.EachBehind(mail, function(_, bag, slot) seen[#seen + 1] = bag .. ":" .. slot end)
+    table.sort(seen)
+    Check("the stacks behind the tile can be reached" .. how, table.concat(seen, " ") == "0:4 0:6")
+    Check("and the tile stands in for them only" .. how, Layout.Fronts(buttons[0][2], 0, 4)
+        and not Layout.Fronts(buttons[0][5], 0, 4) and not Layout.Fronts(buttons[0][2], 0, 5))
+    buttons[0][2]:Hide()
+    seen = {}
+    Layout.EachBehind(mail, function() seen[1] = true end)
+    Check("but not when the tile is folded away" .. how, #seen == 0)
+end
+Layout.Reset(mail)
+Layout.ByBag(mail, { 0 }, 8, C.PAD, nil, nil, false)
+Check("turned off, nothing is behind anything", not Layout.Fronts(buttons[0][2], 0, 4) and buttons[0][4]:IsShown())
 
 print(("PASS bag sections: %d checks"):format(checks))

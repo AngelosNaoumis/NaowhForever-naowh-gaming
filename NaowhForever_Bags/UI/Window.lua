@@ -55,12 +55,13 @@ local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_U
     "MERCHANT_SHOW", "MERCHANT_CLOSED", "QUEST_ACCEPTED", "QUEST_REMOVED", "BAG_NEW_ITEMS_UPDATED",
     "PLAYER_REGEN_ENABLED", "EQUIPMENT_SETS_CHANGED", "MAIL_SHOW", "MAIL_CLOSED", "BANKFRAME_OPENED",
     "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_CHANGED", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }
+local CURSOR = "CURSOR_CHANGED"
 local READY_EVENTS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" }
 local RELAYOUT_KEYS = { compactHeader = true, showCharacters = true, showView = true, showSort = true,
     quickShortcut = true, ammoSection = true, ammoFolded = true, showReals = true, balanceIDs = true,
     bagCorner = true, bagX = true, bagY = true, barMode = true, goldPosition = true, mainFree = true, goldSize = true, freeSize = true, bagCountSize = true,
     specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true, splitSets = true,
-    layout = true, foldEmpty = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
+    layout = true, foldEmpty = true, combineStacks = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
     markLock = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
     catPins = true, catBreak = true, catSpots = true, sortOrder = true, questLast = true, bagSections = true, bagPins = true }
 local RESIZE_KEYS = { squareIcons = true, font = true, stackSize = true, markSize = true, cooldownSize = true,
@@ -76,7 +77,7 @@ local window, content, events, search, bar, viewButton, flyout, flyoutView, view
 local actions, sellJunk, moveMatches, firstTitleButton, titleNeed
 local queued, relayout, sizes, dirty, barBags = false, false, {}, {}, {}
 local only, expanded, summary, arrow, brand, footerHeight, goldWidth
-local barMode, collapsePending
+local barMode, collapsePending, carrying
 local titleButtons, balances, tracked = {}, {}, {}
 local close, fixed, dragStart
 local own, ownList = {}, {}
@@ -335,15 +336,16 @@ local function Draw(drawn)
     local columns = Columns()
     local top = PAD
     Layout.Reset(view)
+    local combine = S.Get("combineStacks")
     if S.Get("categories") then
-        top = top + Layout.Categories(view, ALL_BAGS, columns, top, only, drawn)
+        top = top + Layout.Categories(view, ALL_BAGS, columns, top, only, drawn, combine)
     elseif only then
-        top = top + Layout.Plain(view, ALL_BAGS, columns, top, only, drawn)
+        top = top + Layout.Plain(view, ALL_BAGS, columns, top, only, drawn, combine)
     else
         local reagents = Grid.Size(C.REAGENT_BAG) > 0 and (S.Get("reagentSection")
             or (S.Get("ammoSection") and Layout.IsAmmoBag(C.REAGENT_BAG)))
         if not reagents then Grid.Hide(C.REAGENT_BAG) end
-        top = top + Layout.ByBag(view, C.BAGS, columns, top, drawn, reagents and REAGENT_LIST or nil)
+        top = top + Layout.ByBag(view, C.BAGS, columns, top, drawn, reagents and REAGENT_LIST or nil, combine)
     end
     Layout.Done(view)
     local width = WindowWidth(columns)
@@ -351,6 +353,7 @@ local function Draw(drawn)
     actions.was = Actions()
     window:SetSize(width, B.QuickBar.Hold(HEADER + ROW_H + top + PAD + actions.was + footerHeight, window))
     Layout.Dim(view)
+    Layout.Catch(view)
     PaintBags()
     LayoutFlyout()
     Painted()
@@ -398,6 +401,7 @@ local function Relayout()
     Chrome()
     local mode = S.Get("barMode")
     if barMode ~= mode then barMode, expanded, only = mode, mode == "always", nil end
+    if S.Get("combineStacks") then events:RegisterEvent(CURSOR) else events:UnregisterEvent(CURSOR) end
     wipe(barBags)
     barBags[1] = C.BAG_TOGGLE
     if S.Get("keyringSection") and Grid.Size(C.KEYRING) > 0 then barBags[2] = C.KEYRING end
@@ -422,7 +426,8 @@ local function Redraw()
         wipe(dirty)
         return Relayout()
     end
-    if S.Get("categories") or (not only and S.Get("ammoSection")) or (Still() and Layout.NeedsPlace(view, dirty)) then
+    if S.Get("categories") or S.Get("combineStacks") or (not only and S.Get("ammoSection"))
+        or (Still() and Layout.NeedsPlace(view, dirty)) then
         Draw(dirty)
     else
         for bag in pairs(dirty) do Grid.Redraw(bag) end
@@ -487,12 +492,28 @@ local function UpdateGold()
     end
 end
 
+local function Restack()
+    if S.Get("combineStacks") and not Sorter.Running() then RedrawSoon() end
+end
+
+local function CursorChanged()
+    local was = carrying
+    carrying = GetCursorInfo() == "item"
+    if was and not carrying then Restack() end
+    if window:IsShown() then Layout.Catch(view) end
+end
+
 local function OnEvent(_, event, bag, slot)
     if event == "BAG_UPDATE" then
         if MINE[bag] then dirty[bag] = true end
     elseif event == "ITEM_LOCK_CHANGED" then
         local button = bag and slot and Grid.At(bag, slot)
-        if button then Button.Locked(button) end
+        if button then
+            Button.Locked(button)
+            if button.facts and (button.facts.stack or 1) > 1 then Restack() end
+        end
+    elseif event == CURSOR then
+        CursorChanged()
     elseif event == "BAG_UPDATE_COOLDOWN" then
         Grid.Each(Button.Cooldown, MINE)
     elseif event == "PLAYER_MONEY" or event == "CURRENCY_DISPLAY_UPDATE" then
@@ -520,7 +541,7 @@ local function OnShow()
     for _, name in ipairs(EVENTS) do events:RegisterEvent(name) end
     B.Items.SetsChanged()
     B.Items.QuestsChanged()
-    Layout.Forget(view)
+    Layout.Rerank(view)
     Relayout()
     if not titleNeed then
         relayout = true
@@ -531,6 +552,7 @@ end
 local function OnHide()
     events:UnregisterAllEvents()
     Grid.Each(ClearNew, MINE)
+    Layout.EachBehind(view, ClearNew)
     B.focus = nil
     B.QuickBar.Reset()
     if barMode == "hover" then expanded = false end
@@ -775,6 +797,7 @@ local function Build()
     function own.IsShown() return window:IsShown() end
     own.EnumerateValidItems = EnumerateOwn
     own.LevelFont = Button.LevelFont
+    own.Fronts = Layout.Fronts
     Shared.Bags.AddOwn(own)
     PaintViewButton()
 end

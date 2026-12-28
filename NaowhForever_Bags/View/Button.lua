@@ -101,6 +101,10 @@ function Button.Guard(button)
     if guard == "all" then button:RegisterForDrag() else button:RegisterForDrag("LeftButton") end
 end
 
+function Button.Held()
+    return held
+end
+
 function Button.Take()
     local from = held
     held = nil
@@ -272,7 +276,8 @@ function Button.Draw(button)
     local quality = info and info.quality
     Button.Texture(button, info and info.iconFileID)
     SetItemButtonCount(button, info and info.stackCount or 0)
-    SetItemButtonDesaturated(button, info and info.isLocked)
+    button.busy = info ~= nil and info.isLocked
+    SetItemButtonDesaturated(button, button.busy)
     button:SetItemButtonQuality(quality, info and info.hyperlink)
     local quest = info and GetContainerItemQuestInfo(bag, slot)
     local wanted = quest and (quest.isQuestItem or quest.questID)
@@ -303,6 +308,10 @@ function Button.Free(button, n)
     text:Show()
 end
 
+function Button.Total(button, n)
+    SetItemButtonCount(button, n)
+end
+
 function Button.Fade(button, alpha)
     getmetatable(button).__index.SetAlpha(button, alpha)
 end
@@ -317,5 +326,6 @@ end
 
 function Button.Locked(button)
     local info = GetContainerItemInfo(button:GetParent():GetID(), button:GetID())
-    SetItemButtonDesaturated(button, info and info.isLocked)
+    button.busy = info ~= nil and info.isLocked
+    SetItemButtonDesaturated(button, button.busy)
 end
