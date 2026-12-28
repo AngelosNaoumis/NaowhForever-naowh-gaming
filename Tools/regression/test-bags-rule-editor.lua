@@ -170,6 +170,9 @@ Load("NaowhForever_Bags/Bags.lua")
 Load("Shared/Game/Bags.lua")
 Load("NaowhForever_Bags/Rules/Lock.lua")
 Load("NaowhForever_Bags/Rules/Checks.lua")
+Load("NaowhForever_Bags/Rules/Groups.lua")
+ns.Bags.C = { SLOTS = {} }
+Load("NaowhForever_Bags/Rules/Splits.lua")
 Load("NaowhForever_Bags/Rules/Categories.lua")
 Load("NaowhForever_Bags/Rules/Sections.lua")
 local B = ns.Bags
