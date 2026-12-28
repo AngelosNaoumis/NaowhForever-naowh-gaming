@@ -1,6 +1,75 @@
 # Changelog
 
-## Unreleased
+## 3.3.0
+
+### Added
+- Bags: Combine Stacks shows each item once with the count of all its stacks (/nf > Bags, Loot &
+  Mail > Bag Window, or the cog menu). Off by default.
+- Bags: the folded Ammo row totals each kind of ammo, and dropping ammo on its heading stows it.
+- Boss Reminders: new abilities to add reminders for on The Restoration of Ala'ro, Gharalis the
+  Abyssal, Council of Thorns and Del'lynar Songwood.
+- Buff Reminders: Other Buffs Reminder now tracks Warmed Rumsey Rum with Cream (Buffs & Consumables
+  > Buff Reminders).
+- Consumable Bar: Scan Bags and Ask to Add offer Warmed Rumsey Rum with Cream under Elixirs, beside
+  food and water.
+- Bags: New Section and Edit Section build a rule from conditions, with a live count of what fits
+  (right-click a section's title).
+- Bags: Alt-right-click an item to see why it is in its section and open that rule.
+- Bags: Group puts several By Type sections under one title, and Split Up shows a section by kind,
+  slot or quality (right-click a section's title).
+- Bags: Share Sections and Import Sections in the More menu pass the sections you made to others as
+  a code.
+- Bags: Keep New Items sets how long items stay in New, and Clear beside the title empties it (/nf >
+  Bags, Loot & Mail > Bag Window).
+- Bags: Looks to Collect marks gear whose look you don't have (/nf > Bags, Loot & Mail > Bag
+  Window). Off by default.
+- Bags: Trade Matches, and Deposit Matches and Take Matches for the guild bank, move what your
+  search finds.
+- Bags: right-click a section's title to sell, deposit, attach, trade or withdraw everything in it.
+- Tooltips: Alt Item Counts also counts worn gear, your auctions and your guild banks (/nf > Bags,
+  Loot & Mail > Bag Window). Off by default.
+- Bags: Top Up Bank in the bank window deposits more of what your bank already holds.
+- Bags: Track Beside Gold in an item's Alt-right-click menu shows how many you carry next to your
+  gold.
+- Keep Windows on Screen stops the addon's windows at the edge of your screen when you drag them
+  (/nf > Settings > Options Window, off by default).
+- Bags: Hold Places keeps By Type still while your bags are open, so your next click can't hit the
+  wrong item (/nf > Bags, Loot & Mail > Bag Window). Off by default.
+- Loot: Item Uses shows on an item's tooltip which quests, recipes and gear sets still need it, or
+  that none we know of do (/nf > Bags, Loot & Mail > Loot). Off by default.
+- Loot: Open Containers opens the clams, crates and coin purses in your bags for you, out of combat
+  and with bag space to spare (/nf > Bags, Loot & Mail > Loot). Off by default.
+
+### Changed
+- Rares: 20 new rares, mostly in Mount Hyjal, Riverglades and the Eastern Plaguelands, and
+  up-to-date drops for 350 rares.
+- Scout: 281 more creatures show their abilities, and 8 more beasts show as tameable.
+- BiS List and Dungeon Journal: 252 more items show where they come from, and Restoration Shaman has
+  more alternatives.
+- Bags: in By Bag a quiver or ammo pouch has its own area, and Show Ammo Bag hides or shows it.
+- Bags: in By Bag the reagent bag has its Reagent Bag heading again.
+- Bags: moving a section no longer changes which items it holds. Pick what goes first with Checked
+  in Edit Section.
+- Bags: pointing at a new item no longer moves it out of New; it stays until you close your bags.
+- Dungeon Journal: a dungeon's quest count and "to do" now follow the quests listed, with "+2
+  filtered" and the reason when your filters leave some off.
+- Roll Bars: on the Forever skin a roll wears the game's own frame, cast bar and item frame, and its
+  background, Border Color and Item Name Color can follow your theme. The Naowh skin is unchanged.
+
+### Fixed
+- Quest List: German clients no longer show some quests and names in English in brackets.
+- Boss Reminders: reminders for Inexorable Advance (Del'lynar Songwood), Mark of the Raven and
+  Avatar of Vengeance (Sonya Darkhallow) come up again after the latest boss mod update.
+- Dungeon Journal: a quest you handed in that still has a follow-up now names the follow-up, and its
+  waypoint and Pick Up All lead there instead of back to the first quest giver.
+- Dungeon Journal: Allegiance to the Old Gods (Horde, Blackfathom Deeps) leads to Je'neu Sancrea
+  once you have handed in the Damp Note, instead of back to where the note drops.
+- The Market: its tabs at the auction house no longer cover another addon's tab, such as
+  TransmogSweep's, the first time you open it after a login or `/reload`.
+- Glimmer's Hide Health Bar and Level now works with Platynator, including at maximum interaction
+  range, and reduces flashing when targeting a quest giver or turning the camera.
+- Professions: the list for choosing an item to enchant no longer opens behind the window when
+  another addon, such as WoW FM, moves Blizzard's profession window to a higher layer.
 
 ## 3.2.0
 
