@@ -32,6 +32,9 @@ Section controls where the item appears in a grouped view. Existing locks start 
   Click the count to fold or expand. Folded, each kind of ammo shows once with its total and the empty slots as
   one tile, whether Combine Stacks is on or not; expanded, every slot shows. Drop ammo on the count to stow it in
   an ammo bag, on a stack with room or in the first free slot, with every stack that fits when it was a combined tile. The count covers only the slots left after custom sections.
+- **Top Up Bank** in the bank window deposits every item your bank already has some of. Protected items, quest items
+  and gear sets stay, and so does what is in a quiver, ammo pouch or soul bag, as those are what you carry to use.
+  The account bank has no such button: a bulk deposit goes to your own bank.
 - **Alt Item Counts** is Quality of Life's switch, shown here too: item tooltips list your characters and guild banks
   that hold the item. The guild banks come from this module's saved copies (`Inventory.GuildCount`).
 - **Quest Items Last** applies to NF sorting within legal bag destinations and to each By Type
