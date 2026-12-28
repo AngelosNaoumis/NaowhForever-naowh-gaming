@@ -169,10 +169,17 @@ function Layout.Rest(from, to, bags)
     Haul.Start(f.id, stacks, SlotOf(from), to, bags, function() return v.content:IsVisible() end)
 end
 
-local function Stow(v, itemID)
+function Layout.Bags(v, shown)
     local bags = {}
-    for bag in pairs(v.bags) do bags[#bags + 1] = bag end
+    for bag in pairs(v.bags) do
+        if not (shown and v.unseen[bag]) then bags[#bags + 1] = bag end
+    end
     table.sort(bags)
+    return bags
+end
+
+local function Stow(v, itemID)
+    local bags = Layout.Bags(v)
     local bag, slot = Sorter.FreeSlot(bags, itemID)
     if bag then PickupContainerItem(bag, slot) end
     return bags, bag and { bag = bag, slot = slot }
@@ -272,7 +279,7 @@ local function NewHeader(v, size)
 end
 
 function Layout.New(content, kind, pad)
-    local v = { content = content, kind = kind, pad = pad or C.PAD, headers = {}, used = {}, groups = {}, claims = {}, bags = {},
+    local v = { content = content, kind = kind, pad = pad or C.PAD, headers = {}, used = {}, groups = {}, claims = {}, bags = {}, unseen = {},
         placed = {}, ranks = {}, leads = {}, stands = {}, behind = {},
         tops = {}, seats = {}, catches = {} }
     views[#views + 1] = v
@@ -408,6 +415,7 @@ function Layout.Reset(v)
     Release(v)
     wipe(v.tops)
     wipe(v.bags)
+    wipe(v.unseen)
     wipe(v.used)
     wipe(v.placed)
     for _, button in ipairs(v.behind) do button.tile = nil end
@@ -793,6 +801,7 @@ local function Claim(v, bags, drawn, rest, ammo)
         local target = rest
         if ammo ~= nil and size > 0 and Layout.IsAmmoBag(bag) then target = ammo end
         if target then Grid.Holder(v.content, bag) else Grid.Hide(bag) end
+        v.unseen[bag] = not target or nil
         for slot = 1, target and size or 0 do
             local button = Grid.Slot(bag, slot)
             Draw(button, bag, drawn)

@@ -684,9 +684,13 @@ local function SellJunk()
     Mover.Run("vendor", ALL_BAGS, Mover.Junk)
 end
 
+function Window.Move(where, bags, test)
+    if Mover.Run(where, bags, test) then Refresh() end
+end
+
 local function MoveMatching()
     if Mover.Busy() then return Mover.Cancel() end
-    if Mover.Run(actions.where, ALL_BAGS, B.matcher) then Refresh() end
+    Window.Move(actions.where, ALL_BAGS, B.matcher)
 end
 
 local function GoldEnter(self)
