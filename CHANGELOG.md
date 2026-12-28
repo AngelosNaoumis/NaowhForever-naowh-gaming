@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 3.2.0
 
 ### Added
