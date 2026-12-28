@@ -9,7 +9,7 @@ local BACKPACK, FIRST_BAG, REAGENT, KEYRING = 0, 1, 5, -2
 local sizes = { [BACKPACK] = 20, [FIRST_BAG] = 16, [REAGENT] = 14, [KEYRING] = 4 }
 local settings = { categories = false, reagentSection = true, keyringSection = true, columns = 10, scale = 1,
     barMode = "always", font = "", goldSize = 12, slotSize = 37, spacing = 4 }
-local fighting, sorting, holding, behind = false, false, nil, nil
+local fighting, sorting, holding, behind, quiver = false, false, nil, nil, nil
 local fresh = {}
 local frames, timers, made = {}, {}, {}
 local B
@@ -61,7 +61,9 @@ local function DrawBags(v, bags)
     end
     return 100
 end
+local draws = 0
 local function DrawByBag(v, bags, _, _, _, tail)
+    draws = draws + 1
     DrawBags(v, bags)
     if tail then DrawBags(v, tail) end
     return 100
@@ -75,7 +77,7 @@ B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, 
     Layout = { New = function(content) return { content = content } end, Reset = noop, Dim = noop, Forget = noop, Rerank = noop, Catch = noop,
         EachBehind = function(_, fn) if behind then fn(behind, behind.bag, behind.slot) end end,
         Done = noop, Placed = function() return {} end, Section = function() return 0 end,
-        Plain = DrawBags, ByBag = DrawByBag },
+        IsAmmoBag = function(bag) return bag == quiver end, Plain = DrawBags, ByBag = DrawByBag },
     BagBar = { New = Region, Arrow = Labelled, AlignTitle = noop, Set = noop, Paint = noop, Width = function() return 100 end },
     Mover = { Where = noop }, QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, WorthBar = { Update = function() return 0 end }, Takeover = {}, Sections = { Any = noop } }
 local ns = { Bags = B, UI = {}, L = function(text) return text end, Button = Labelled, Tooltip = noop, Border = noop,
@@ -156,6 +158,24 @@ B.Window.Open()
 Fire("BAG_UPDATE_DELAYED")
 check("a bag the window leaves out stays hidden", not reagents:IsShown())
 
+draws = 0
+Fire("BAG_UPDATE_DELAYED")
+check("with no ammo bag, a bag update doesn't lay the window out again", draws == 0)
+quiver = REAGENT
+Fire("BAG_UPDATE_DELAYED")
+check("a quiver swapped in for a bag of the same size does", draws == 1)
+settings.ammoBag = true
+B.Window.Relayout()
+Fire("BAG_UPDATE_DELAYED")
+check("a quiver in the reagent slot follows Show Ammo Bag", reagents:IsShown())
+settings.ammoBag, settings.reagentSection = false, true
+B.Window.Relayout()
+Fire("BAG_UPDATE_DELAYED")
+check("and not Show Reagent Bag", not reagents:IsShown())
+quiver = nil
+Fire("BAG_UPDATE_DELAYED")
+check("a reagent bag back in its place shows again", reagents:IsShown())
+
 -- Combine Stacks: an item locked or let go of can move its tile, so the window lays out again.
 local laid, placing = 0, B.Layout.ByBag
 B.Layout.ByBag = function(...)
@@ -193,6 +213,17 @@ holding = "item"
 Lays("CURSOR_CHANGED")
 holding = nil
 check("turned off, it stops following the cursor", Lays("CURSOR_CHANGED") == 0)
+quiver, settings.ammoBag = FIRST_BAG, true
+B.Window.Refresh()
+Fire("NONE")
+check("ammo with a slot each doesn't need it", Lays("ITEM_LOCK_CHANGED", BACKPACK, 1) == 0)
+settings.ammoFolded = true
+B.Window.Refresh()
+Fire("NONE")
+check("folded ammo does, as each kind is one tile", Lays("ITEM_LOCK_CHANGED", BACKPACK, 1) == 1)
+quiver, settings.ammoBag, settings.ammoFolded = nil, false, false
+B.Window.Refresh()
+Fire("NONE")
 
 behind = B.Grid.At(BACKPACK, 3)
 behind:Hide()

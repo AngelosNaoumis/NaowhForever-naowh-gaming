@@ -27,8 +27,11 @@ Section controls where the item appears in a grouped view. Existing locks start 
   return to the previous draggable location. Reset restores the default bottom-right placement.
   The keyring opens on the side with space. Docked Bag Space uses its card bounds to fit above,
   below or beside the bags.
-- **Show Ammo Bag** in By Bag puts unassigned quiver and ammo pouch slots on their own row.
-  Click the count to fold or expand. The count covers only the slots left after custom sections.
+- In By Bag, a quiver or ammo pouch sits in its own area under your bags. **Show Ammo Bag** hides or shows that
+  area, as Show Reagent Bag does for the reagent bag; click the bag in the bag bar to see it while hidden.
+  Click the count to fold or expand. Folded, each kind of ammo shows once with its total and the empty slots as
+  one tile, whether Combine Stacks is on or not; expanded, every slot shows. Drop ammo on the count to stow it in
+  an ammo bag, on a stack with room or in the first free slot, with every stack that fits when it was a combined tile. The count covers only the slots left after custom sections.
 - **Quest Items Last** applies to NF sorting within legal bag destinations and to each By Type
   section. Blizzard controls the order when using the game's sorter.
   Opening bags or bank and accepting or removing a quest refreshes quest flags even for unchanged stacks.
@@ -149,7 +152,8 @@ NaowhForever_Bags/
   up for it (`seats`, which slot's place each button stands in, until you sort). When the tile's stack is locked, as one put in a mail or a trade is, the tile stands on the next
   unlocked one (`stands`) in the same place, so another click uses that, and goes back if the first is taken out. It
   stays put while its stack is on the cursor or on its way to another slot, and during a sort. A stack dragged into a
-  mail was locked all along, so CURSOR_CHANGED, registered only with this on, lays the window out when you let go.
+  mail was locked all along, so CURSOR_CHANGED, registered only with this on or your ammo folded, lays
+  the window out when you let go.
   Closing the bags clears New on the stacks behind a tile too (`Layout.EachBehind`), and Bag Worth's number shows on
   the tile when the stack it belongs to is behind it (`Layout.Fronts`). Every tile is still a real slot,
   so a click uses that one stack, as in the game's bags, but between bags a tile moves as the one stack it looks like.

@@ -58,7 +58,7 @@ local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_U
 local CURSOR = "CURSOR_CHANGED"
 local READY_EVENTS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" }
 local RELAYOUT_KEYS = { compactHeader = true, showCharacters = true, showView = true, showSort = true,
-    quickShortcut = true, ammoSection = true, ammoFolded = true, showReals = true, balanceIDs = true,
+    quickShortcut = true, ammoBag = true, ammoFolded = true, showReals = true, balanceIDs = true,
     bagCorner = true, bagX = true, bagY = true, barMode = true, goldPosition = true, mainFree = true, goldSize = true, freeSize = true, bagCountSize = true,
     specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true, splitSets = true,
     layout = true, foldEmpty = true, combineStacks = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
@@ -76,6 +76,7 @@ MINE[C.KEYRING] = true
 local window, content, events, search, bar, viewButton, flyout, flyoutView, view, listener
 local actions, sellJunk, moveMatches, firstTitleButton, titleNeed
 local queued, relayout, sizes, dirty, barBags = false, false, {}, {}, {}
+local ammoBags, hasAmmo = {}, false
 local only, expanded, summary, arrow, brand, footerHeight, goldWidth
 local barMode, collapsePending, carrying
 local titleButtons, balances, tracked = {}, {}, {}
@@ -297,9 +298,14 @@ end
 
 local function SizesChanged()
     local changed = false
+    hasAmmo = false
     for bag in pairs(MINE) do
         local size = Grid.Size(bag)
-        if sizes[bag] ~= size then sizes[bag], changed = size, true end
+        local ammo = size > 0 and Layout.IsAmmoBag(bag)
+        if sizes[bag] ~= size or ammoBags[bag] ~= ammo then
+            sizes[bag], ammoBags[bag], changed = size, ammo, true
+        end
+        hasAmmo = hasAmmo or ammo
     end
     return changed
 end
@@ -342,8 +348,8 @@ local function Draw(drawn)
     elseif only then
         top = top + Layout.Plain(view, ALL_BAGS, columns, top, only, drawn, combine)
     else
-        local reagents = Grid.Size(C.REAGENT_BAG) > 0 and (S.Get("reagentSection")
-            or (S.Get("ammoSection") and Layout.IsAmmoBag(C.REAGENT_BAG)))
+        local reagents = Grid.Size(C.REAGENT_BAG) > 0
+            and S.Get(Layout.IsAmmoBag(C.REAGENT_BAG) and "ammoBag" or "reagentSection")
         if not reagents then Grid.Hide(C.REAGENT_BAG) end
         top = top + Layout.ByBag(view, C.BAGS, columns, top, drawn, reagents and REAGENT_LIST or nil, combine)
     end
@@ -396,12 +402,16 @@ local function LeaveBar()
     C_Timer.After(0, CollapseAway)
 end
 
+local function Combines()
+    return S.Get("combineStacks") or (hasAmmo and not S.Get("categories") and S.Get("ammoBag") and S.Get("ammoFolded"))
+end
+
 local function Relayout()
     SizesChanged()
     Chrome()
     local mode = S.Get("barMode")
     if barMode ~= mode then barMode, expanded, only = mode, mode == "always", nil end
-    if S.Get("combineStacks") then events:RegisterEvent(CURSOR) else events:UnregisterEvent(CURSOR) end
+    if Combines() then events:RegisterEvent(CURSOR) else events:UnregisterEvent(CURSOR) end
     wipe(barBags)
     barBags[1] = C.BAG_TOGGLE
     if S.Get("keyringSection") and Grid.Size(C.KEYRING) > 0 then barBags[2] = C.KEYRING end
@@ -426,7 +436,7 @@ local function Redraw()
         wipe(dirty)
         return Relayout()
     end
-    if S.Get("categories") or S.Get("combineStacks") or (not only and S.Get("ammoSection"))
+    if S.Get("categories") or S.Get("combineStacks") or (not only and hasAmmo and S.Get("ammoBag"))
         or (Still() and Layout.NeedsPlace(view, dirty)) then
         Draw(dirty)
     else
@@ -493,7 +503,7 @@ local function UpdateGold()
 end
 
 local function Restack()
-    if S.Get("combineStacks") and not Sorter.Running() then RedrawSoon() end
+    if Combines() and not Sorter.Running() then RedrawSoon() end
 end
 
 local function CursorChanged()
