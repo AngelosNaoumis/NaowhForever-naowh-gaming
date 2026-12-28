@@ -11359,3 +11359,5 @@ L["Add %d sections: %s?"] = true
 L["It was made in another language, so words in its rules may need changing."] = true
 L["That's too much for one code. Share fewer sections at a time."] = true
 L["Click to fold. Drag a section here to add it, or drag this to move them all. Right-click for more."] = true
+L["Clear New Items"] = true
+L["Not New"] = true
