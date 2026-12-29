@@ -194,6 +194,7 @@ ns.FEATURES = {
         waypointZygor = false,
         waypointObjectives = false,
         waypointDownArrows = false,
+        waypointMetric = false,
     },
     topBar = {
         enabled = true,

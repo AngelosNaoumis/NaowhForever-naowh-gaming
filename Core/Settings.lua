@@ -405,6 +405,7 @@ local S = UI.ModuleSettings("qol", {
     waypointZygor = F.waypointZygor, waypointPolestarStops = true,
     waypointObjectives = F.waypointObjectives,
     waypointDownArrows = F.waypointDownArrows,
+    waypointMetric = F.waypointMetric,
 })
 ns.QoLSettings = S
 local OpenMap = ns.Shared and ns.Shared.OpenMap

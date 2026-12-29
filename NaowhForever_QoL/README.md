@@ -2333,6 +2333,12 @@ NaowhForever_QoL/
 - Ctrl-click hides the bags icon until you leave the Plaguelands (`skipped`), and the worn icon like the others.
 
 ### Waypoint Pin
+- Use Metric Units starts off. It shows whole meters below 1 km and kilometers to one decimal place on
+  the pin and Navigator Bar. Fade Up Close and Arrival Distance show and accept whole meters.
+  The game reports yards, so both thresholds stay stored in yards. Switching units leaves walking
+  time and the actual fade and arrival distances unchanged.
+  A distance set in meters can fall between five-yard marks. In that case the yard slider uses
+  one-yard steps so it can show the nearest yard.
 - Quest Objectives and Downward Arrows are independent switches, initially off. Objectives come from the tracked quest or guide context and refresh on quest-log changes, which do not bring back a pin that went inside the quest's area. The three chevrons use the existing shared arrow art and disappear in off-screen and arrival modes.
 - Follow RestedXP is initially off and uses the shared guide waypoint feed. Guide destinations skip our manual-pin auto-clear; if native navigation ends at arrival, the pin waits for the next guide destination. RestedXP's own arrow stays shown throughout. A manual pin temporarily takes priority until the next guide destination.
 - Follow Polestar is initially off and uses the same feed, from Polestar's public `Polestar.Nav.API` (Core/Integrations/Polestar/README.md). Polestar's Next Stop, on with it, pins the end of the leg Polestar's arrow is on (the flight master, then the landing) rather than the end of the trip.
