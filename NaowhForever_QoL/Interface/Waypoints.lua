@@ -98,11 +98,19 @@ local function On()
 end
 ns.WaypointPinOn = On
 
-local function DistanceText(yards, metric)
-    if not metric then return BreakUpLargeNumbers(math.floor(yards + ROUND)) .. DISTANCE.YARDS end
-    local meters = math.floor(yards * DISTANCE.METERS_PER_YARD + ROUND)
-    if meters < DISTANCE.METERS_PER_KM then return DISTANCE.METERS:format(meters) end
-    return DISTANCE.KM:format(meters / DISTANCE.METERS_PER_KM)
+local function RoundedDistance(yards, metric)
+    return math.floor((metric and yards * DISTANCE.METERS_PER_YARD or yards) + ROUND)
+end
+
+function DISTANCE.Text(distance, metric)
+    if not metric then return BreakUpLargeNumbers(distance) .. DISTANCE.YARDS end
+    if distance < DISTANCE.METERS_PER_KM then return DISTANCE.METERS:format(distance) end
+    return DISTANCE.KM:format(distance / DISTANCE.METERS_PER_KM)
+end
+
+function DISTANCE.Sample(yards)
+    local metric = S.Get("waypointMetric")
+    return DISTANCE.Text(RoundedDistance(yards, metric), metric)
 end
 
 local function Walk(seconds)
@@ -654,7 +662,7 @@ local function WalkSeconds(yards)
 end
 
 local function Changed(mode, side, yards, seconds)
-    local distance = Whole((shown.metric and yards * DISTANCE.METERS_PER_YARD or yards) + ROUND)
+    local distance = RoundedDistance(yards, shown.metric)
     local wholeSeconds = Whole((seconds or NO_TIME) + ROUND)
     if not dirty and mode == paintedMode and side == paintedSide and distance == paintedDistance
         and wholeSeconds == paintedSeconds then
@@ -669,9 +677,10 @@ local function Paint(mode, side, yards, seconds, angle)
     shown.angle = angle
     if Changed(mode, side or "", yards, seconds) then
         shown.yards, shown.seconds, shown.mode = yards, seconds, mode
-        shown.distanceText = DistanceText(yards, shown.metric)
+        local showNav = nav:IsShown()
+        if shown.card or showNav then shown.distanceText = DISTANCE.Text(paintedDistance, shown.metric) end
         Look.PaintPin(pin, shown)
-        if nav:IsShown() then Look.PaintNav(nav, shown) end
+        if showNav then Look.PaintNav(nav, shown) end
     else
         Look.Turn(pin, angle)
         Look.Turn(nav, angle)
@@ -804,7 +813,7 @@ local function Camp()
     if not info or not info.camp then return false end
     local o = { name = info.label or info.title, yards = 0, mode = "world",
         shape = S.Get("waypointShape"), style = S.Get("waypointStyle") }
-    o.distanceText = DistanceText(o.yards, S.Get("waypointMetric"))
+    o.distanceText = DISTANCE.Sample(o.yards)
     HUD.Context(o, true, info.quest)
     PlaceNav()
     nav:SetAlpha(S.Get("waypointNavAlpha") or 1)
@@ -829,7 +838,7 @@ local function Detach()
     if unlocked and On() then
         PlaceNav()
         NavSample.style = S.Get("waypointStyle")
-        NavSample.distanceText = DistanceText(NavSample.yards, S.Get("waypointMetric"))
+        NavSample.distanceText = DISTANCE.Sample(NavSample.yards)
         Look.PaintNav(nav, NavSample)
         nav:Show()
     elseif not Camp() then
@@ -1028,7 +1037,7 @@ local function PaintPreview(preview, state)
     local o = preview.o or {}
     preview.o = o
     o.name, o.yards = SAMPLE.name, SAMPLE.yards
-    o.distanceText = DistanceText(o.yards, S.Get("waypointMetric"))
+    o.distanceText = DISTANCE.Sample(o.yards)
     o.seconds = S.Get("waypointTime") and SAMPLE.seconds or nil
     o.shape, o.card, o.beam = S.Get("waypointShape"), S.Get("waypointCard"), S.Get("waypointBeam")
     o.style = S.Get("waypointStyle")

@@ -326,6 +326,23 @@ do
     S.Set("waypointMetric", false)
     driver.scripts.OnUpdate(driver, 0)
     Check(pin.card.dist.text == "1,240 yd" and navBar.dist.text == "1,240 yd", "yards return on both displays")
+    local format, calls = env.BreakUpLargeNumbers, 0
+    env.BreakUpLargeNumbers = function(n) calls = calls + 1 return format(n) end
+    S.Set("waypointCard", false)
+    S.Set("waypointNav", false)
+    calls = 0
+    nav.distance = 1300
+    driver.scripts.OnUpdate(driver, 0)
+    Check(calls == 0, "no distance formatting when both displays are off")
+    S.Set("waypointCard", true)
+    Check(pin.card.dist.text == "1,300 yd", "the card shows the latest distance when enabled alone")
+    S.Set("waypointNav", true)
+    calls = 0
+    nav.distance = 1240
+    driver.scripts.OnUpdate(driver, 0)
+    Check(calls == 1 and pin.card.dist.text == "1,240 yd" and navBar.dist.text == pin.card.dist.text,
+        "both displays share a single formatted distance")
+    env.BreakUpLargeNumbers = format
 end
 
 -- Off screen to the right: at the edge, the arrow pointing right, the card toward the middle.
